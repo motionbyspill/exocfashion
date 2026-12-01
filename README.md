@@ -1,23 +1,18 @@
 # Exoc Fashion — exocfashion.com redesign
 
 A modern, scroll-animated redesign of exocfashion.com. Plain HTML/CSS/JS with no build step.
-The motion design follows the reference video: a cloud-sky backdrop, a 3D script logo that swings
-upright as you scroll, an app-style category panel that tilts into place, giant type that moves with
-the scroll, and a search box that types by itself.
+Live preview: https://motionbyspill.github.io/exocfashion/
 
 ## Run locally
     python3 -m http.server 8000 --directory exocfashion-site
 Then open http://localhost:8000.
 
-## Page sections
-1. **Sky hero**: the glossy "Exoc" script draws itself, swings upright and lifts away as you scroll. The fascinator model rises up, then the headline appears.
-2. **Category board**: a browser-style panel that tilts up into view. Its tabs (Millinery / Beauty / Apparel / Footwear) cycle on their own and fan out photos.
-3. **Marquee** of sub-categories.
-4. **Giant type**: "Be classic. Be exotic. Be you." rises through a maroon section as you scroll.
-5. **Search**: types demo queries by itself; visitors can type their own and get live results.
-6. **New Arrivals / Best Sellers**: discount badges, add-to-bag and wishlist buttons.
-7. **Customer reviews** carousel, then the **Exoc difference** section, then the footer.
-8. Floating WhatsApp button ("Talk To Exoc"), back-to-top button, bag drawer, and mobile menu with dropdown categories.
+## What's on the page
+1. **Cinematic intro**: letterbox bars, a dark screen that opens into the sky, clouds rushing past the camera, and the Exoc script drawing itself as a glowing glass tube while it swings in through 3D. A gold flare, then the glossy fill. Skippable, and skipped for anyone with reduced motion turned on.
+2. **Hero**: the 3D wordmark tilts with the mouse, the clouds move in two parallax layers, and a soft spotlight follows the cursor. On scroll the wordmark lifts away and the fascinator arch rises.
+3. **Menu**: a full-screen menu that opens as a circle from the menu button with a gold edge. Department rows rise in one by one; hovering a row swaps the photo and sub-categories, and picking one plays a transition panel that lands on the filtered shop.
+4. **Department ticker, category board** (tilts toward the mouse), **giant scroll type**, **New in** rail (drag with the mouse), **self-typing search**, **filterable shop**, **reviews**, the **promise** section and a **footer** whose giant wordmark lights up under the cursor.
+5. **Mouse interaction**: a custom cursor that shows labels (View, Add, Drag, Explore), magnetic buttons, and 3D tilt with a light glare on cards.
 
 ## Editing
 - **Products, categories, reviews**: the data arrays at the top of `main.js`.

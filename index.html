@@ -1,52 +1,60 @@
 <!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" class="is-locked">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Exoc Fashion — Be Classic, Be Exotic</title>
-  <meta name="description" content="Shop the UK's biggest online collection of hats and fascinators for weddings and occasions, plus millinery supplies, hair & wigs, beauty, apparel and footwear. Fast and free UK delivery on everything." />
+  <meta name="description" content="Fascinators, hats and millinery supplies, hair & wigs, beauty and fashion. Fast and free UK delivery on everything." />
   <meta property="og:title" content="Exoc Fashion — Be Classic, Be Exotic" />
   <meta property="og:description" content="Fascinators, millinery supplies, hair & wigs, beauty and fashion. Free UK delivery on everything." />
   <meta property="og:image" content="images/cat-millinery.jpg" />
-  <meta name="theme-color" content="#650808" />
+  <meta name="theme-color" content="#2a0303" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Lato:wght@300;400;700&family=Montserrat:wght@500;600;700;800&family=Pinyon+Script&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&family=Pinyon+Script&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body class="is-intro">
 
-  <!-- ============ Call bar ============ -->
-  <div class="callbar">
-    <a href="tel:+447532711712">Call Us: +44 7532 711712</a>
-    <span class="callbar__sep" aria-hidden="true">✦</span>
-    <span class="hide-sm">Fast &amp; free UK delivery on everything</span>
-  </div>
+  <!-- Shared SVG defs for every Exoc wordmark -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f6d9a8"/>
+        <stop offset=".28" stop-color="#c2873f"/>
+        <stop offset=".55" stop-color="#8e1b1b"/>
+        <stop offset="1" stop-color="#4a0505"/>
+      </linearGradient>
+      <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+        <stop offset=".5" stop-color="#fff" stop-opacity=".85"/>
+        <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+  </svg>
 
   <!-- ============ Header ============ -->
   <header class="header">
     <div class="header__inner">
-      <button class="icon-btn menu-btn" aria-label="Open menu" aria-controls="drawer-menu" aria-expanded="false">
-        <svg viewBox="0 0 24 24" width="26" height="26"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <button class="menu-btn" aria-label="Open menu" aria-controls="menu" aria-expanded="false" data-magnetic>
+        <span class="menu-btn__lines" aria-hidden="true"><i></i><i></i></span>
+        <span class="menu-btn__text">Menu</span>
       </button>
 
-      <a href="#top" class="logo" aria-label="Exoc Fashion home">
-        <img src="images/logo.jpg" alt="Exoc Fashion" width="200" height="136" />
+      <a href="#top" class="wordmark" aria-label="Exoc Fashion — home">
+        <svg viewBox="0 0 1000 420" aria-hidden="true">
+          <text x="500" y="312" text-anchor="middle" class="wm-depth">Exoc</text>
+          <text x="500" y="300" text-anchor="middle" class="wm-face">Exoc</text>
+        </svg>
+        <span>Fashion</span>
       </a>
 
-      <nav class="mega" aria-label="Shop categories">
-        <!-- rendered by main.js from CATEGORIES -->
-      </nav>
-
       <div class="header__actions">
-        <a href="#search" class="icon-btn" aria-label="Search">
-          <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <a href="#search" class="hbtn" aria-label="Search" data-magnetic>
+          <svg viewBox="0 0 24 24" width="20" height="20"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
         </a>
-        <button class="icon-btn hide-sm" aria-label="Wishlist">
-          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-        </button>
-        <button class="icon-btn bag-btn" aria-label="Open bag">
-          <svg viewBox="0 0 24 24" width="24" height="24"><path d="M5 8h14l-1 12H6L5 8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        <button class="hbtn hbtn--bag bag-btn" aria-label="Open bag" data-magnetic>
+          <span class="hide-sm">Bag</span>
           <span class="bag-count" aria-live="polite">0</span>
         </button>
       </div>
@@ -55,93 +63,97 @@
 
   <main id="top">
 
-    <!-- ============ 1. Sky hero (scroll scene) ============ -->
+    <!-- ============ Hero + cinematic intro ============ -->
     <section class="sky" data-scene>
       <div class="sky__stick">
-        <div class="clouds" aria-hidden="true">
-          <span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span>
-          <span class="cloud c4"></span><span class="cloud c5"></span><span class="cloud c6"></span>
+        <div class="sky__parallax" aria-hidden="true">
+          <div class="clouds clouds--far"><span class="cloud c1"></span><span class="cloud c3"></span><span class="cloud c6"></span></div>
+          <div class="clouds clouds--near"><span class="cloud c2"></span><span class="cloud c4"></span><span class="cloud c5"></span></div>
         </div>
+        <div class="sky__spot" aria-hidden="true"></div>
 
-        <!-- Glossy 3D script wordmark -->
-        <div class="script" aria-hidden="true">
-          <svg viewBox="0 0 1000 420" class="script__svg">
-            <defs>
-              <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#f6d9a8"/>
-                <stop offset=".28" stop-color="#c2873f"/>
-                <stop offset=".55" stop-color="#8e1b1b"/>
-                <stop offset="1" stop-color="#4a0505"/>
-              </linearGradient>
-              <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0" stop-color="#fff" stop-opacity="0"/>
-                <stop offset=".5" stop-color="#fff" stop-opacity=".85"/>
-                <stop offset="1" stop-color="#fff" stop-opacity="0"/>
-              </linearGradient>
-              <clipPath id="scriptClip"><text x="500" y="300" text-anchor="middle" class="script__text">Exoc</text></clipPath>
-            </defs>
-            <!-- extrusion layers -->
-            <g class="script__depth">
-              <text x="500" y="312" text-anchor="middle" class="script__text">Exoc</text>
-              <text x="500" y="308" text-anchor="middle" class="script__text">Exoc</text>
-              <text x="500" y="304" text-anchor="middle" class="script__text">Exoc</text>
-            </g>
-            <text x="500" y="300" text-anchor="middle" class="script__text script__face">Exoc</text>
-            <rect class="script__shine" x="-400" y="0" width="300" height="420" fill="url(#shine)" clip-path="url(#scriptClip)"/>
-          </svg>
-          <p class="script__sub">Fashion</p>
+        <!-- intro layers -->
+        <div class="intro__veil" aria-hidden="true"></div>
+        <div class="intro__rush" aria-hidden="true">
+          <span class="cloud r1"></span><span class="cloud r2"></span><span class="cloud r3"></span><span class="cloud r4"></span><span class="cloud r5"></span>
         </div>
+        <div class="intro__flare" aria-hidden="true"></div>
 
-        <div class="sky__copy">
-          <p class="eyebrow">Be Classic, Be Exotic</p>
-          <h1>Explore our affordable <em>fascinator</em> collection</h1>
-          <p>Shop the UK's biggest online collection of hats and fascinators for weddings and occasions, with fast and free UK delivery on everything.</p>
-          <div class="sky__cta">
-            <a href="#shop" class="btn btn--maroon">Shop now</a>
-            <a href="#categories" class="btn btn--glass">Browse categories</a>
+        <!-- Glossy 3D Exoc wordmark: scroll wrapper > mouse tilt > intro swing -->
+        <div class="script">
+          <div class="script__tilt">
+            <div class="script__intro">
+              <svg viewBox="0 0 1000 420" class="script__svg" role="img" aria-label="Exoc Fashion">
+                <defs><clipPath id="scriptClip"><text x="500" y="300" text-anchor="middle" class="script__text">Exoc</text></clipPath></defs>
+                <g class="script__depth">
+                  <text x="500" y="312" text-anchor="middle" class="script__text">Exoc</text>
+                  <text x="500" y="308" text-anchor="middle" class="script__text">Exoc</text>
+                  <text x="500" y="304" text-anchor="middle" class="script__text">Exoc</text>
+                </g>
+                <text x="500" y="300" text-anchor="middle" class="script__text script__face">Exoc</text>
+                <rect class="script__shine" x="-400" y="0" width="300" height="420" fill="url(#shine)" clip-path="url(#scriptClip)"/>
+              </svg>
+              <p class="script__sub">Fashion</p>
+            </div>
           </div>
         </div>
 
-        <figure class="sky__model">
+        <div class="sky__copy">
+          <p class="kicker">Be Classic, Be Exotic</p>
+          <h1>Fascinators &amp; hats for every <em>occasion</em></h1>
+          <p class="sky__lede">The UK's biggest online collection of hats and fascinators for weddings, races and celebrations, plus everything a milliner needs. Free UK delivery on everything.</p>
+          <div class="sky__cta">
+            <a href="#shop" class="btn btn--dark" data-magnetic>Shop the collection <span aria-hidden="true">→</span></a>
+            <button class="btn btn--ghost" data-open-menu data-magnetic>Browse departments</button>
+          </div>
+        </div>
+
+        <figure class="sky__model" data-tilt>
           <img src="images/cat-millinery.jpg" alt="Gold sinamay fascinator with a crin bow on a display head" />
+          <figcaption>Fascinators &amp; Hats</figcaption>
         </figure>
 
         <div class="scroll-cue" aria-hidden="true"><span></span>Scroll</div>
+
+        <!-- cinematic letterbox -->
+        <div class="intro__bar intro__bar--top" aria-hidden="true"><span>Exoc Fashion</span><span class="intro__count">00</span></div>
+        <div class="intro__bar intro__bar--bot" aria-hidden="true"><span>Be Classic, Be Exotic</span><span>exocfashion.com</span></div>
+        <button class="intro__skip">Skip intro</button>
       </div>
     </section>
 
-    <!-- ============ 2. Category board (rises in, tabs cycle) ============ -->
-    <section class="board-wrap" id="categories" data-scene>
-      <p class="board__lead reveal">Everything for the occasion, <em>all in one place.</em></p>
-      <div class="board" role="region" aria-label="Shop by category">
+    <!-- ============ Department ticker ============ -->
+    <section class="ticker" aria-label="Departments">
+      <div class="ticker__track"></div>
+    </section>
+
+    <!-- ============ Category board ============ -->
+    <section class="board-wrap" id="categories">
+      <div class="sec-head reveal">
+        <p class="kicker">Departments</p>
+        <h2>Everything for the occasion, <em>all in one place.</em></h2>
+      </div>
+      <div class="board" role="region" aria-label="Shop by department">
         <div class="board__chrome" aria-hidden="true"><i></i><i></i><i></i><span>exocfashion.com</span></div>
         <div class="board__body">
           <aside class="board__side">
             <p class="board__side-title"></p>
             <ul class="board__subs"></ul>
-            <a href="#shop" class="btn btn--maroon btn--sm board__go">Shop category</a>
+            <button class="btn btn--dark btn--sm board__go" data-magnetic>Shop department <span aria-hidden="true">→</span></button>
           </aside>
-          <div class="board__stage">
+          <div class="board__stage" data-cursor="Explore">
             <div class="fan"></div>
             <div class="board__count"></div>
           </div>
         </div>
       </div>
-      <div class="tabs" role="tablist" aria-label="Categories"></div>
+      <div class="tabs" role="tablist" aria-label="Departments"></div>
     </section>
 
-    <!-- ============ 3. Sub-category marquee ============ -->
-    <section class="marquee" aria-label="Popular departments">
-      <p class="marquee__label">Loved by milliners, brides, mothers of the bride &amp; racegoers across the UK</p>
-      <div class="marquee__track"></div>
-    </section>
-
-    <!-- ============ 4. Giant type (scroll-driven) ============ -->
+    <!-- ============ Giant type ============ -->
     <section class="giant" data-scene aria-label="Be classic, be exotic, be you">
       <div class="giant__stick">
-        <div class="clouds clouds--dusk" aria-hidden="true">
-          <span class="cloud c2"></span><span class="cloud c4"></span><span class="cloud c6"></span>
-        </div>
+        <div class="clouds clouds--dusk" aria-hidden="true"><span class="cloud c2"></span><span class="cloud c4"></span><span class="cloud c6"></span></div>
         <div class="giant__lines" aria-hidden="true">
           <span class="giant__line">Be classic.</span>
           <span class="giant__line">Be exotic.</span>
@@ -150,10 +162,25 @@
       </div>
     </section>
 
-    <!-- ============ 5. Self-typing search ============ -->
+    <!-- ============ Just landed rail ============ -->
+    <section class="rail-sec">
+      <div class="sec-head sec-head--row reveal">
+        <div>
+          <p class="kicker">Just landed</p>
+          <h2>New <em>in</em></h2>
+        </div>
+        <div class="rail-nav">
+          <button class="round-btn" data-rail="-1" aria-label="Scroll left" data-magnetic>←</button>
+          <button class="round-btn" data-rail="1" aria-label="Scroll right" data-magnetic>→</button>
+        </div>
+      </div>
+      <div class="rail" data-cursor="Drag"><div class="rail__track" data-list="new"></div></div>
+    </section>
+
+    <!-- ============ Search ============ -->
     <section class="search" id="search">
       <h2 class="search__title reveal">Find <em>anything.</em> Even if you don't know what it's called.</h2>
-      <p class="search__sub reveal">Search by colour, occasion, material or style: “gold fascinator for a wedding”, “feathers for hat making”.</p>
+      <p class="search__sub reveal">Search by colour, occasion, material or style.</p>
       <div class="search__box reveal">
         <label class="search__field">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -166,56 +193,38 @@
       </div>
     </section>
 
-    <!-- ============ 6. Products ============ -->
+    <!-- ============ Shop grid ============ -->
     <section class="shop" id="shop">
-      <header class="shop__head reveal">
-        <h2>New Arrivals</h2>
-        <p>Get first sight on our new arrivals</p>
-      </header>
-      <div class="grid" data-list="new"></div>
-
-      <header class="shop__head reveal">
-        <h2>Best Sellers</h2>
-        <p>What everyone's shopping right now</p>
-      </header>
-      <div class="grid" data-list="best"></div>
-      <div class="shop__more reveal"><a href="#categories" class="btn btn--maroon">More products</a></div>
+      <div class="sec-head sec-head--row reveal">
+        <div>
+          <p class="kicker">The shop</p>
+          <h2>Shop <em>Exoc</em></h2>
+        </div>
+        <div class="filters" role="tablist" aria-label="Filter by department"></div>
+      </div>
+      <p class="shop__note" aria-live="polite"></p>
+      <div class="grid" data-list="all"></div>
     </section>
 
-    <!-- ============ 7. Testimonials ============ -->
+    <!-- ============ Reviews ============ -->
     <section class="reviews">
-      <div class="clouds clouds--soft" aria-hidden="true">
-        <span class="cloud c1"></span><span class="cloud c3"></span><span class="cloud c5"></span>
+      <div class="sec-head reveal">
+        <p class="kicker">Kind words</p>
+        <h2>Loved by our <em>customers</em></h2>
       </div>
-      <p class="eyebrow reveal">We are nothing but the best</p>
-      <h2 class="reviews__title reveal">From our customers</h2>
-      <div class="reviews__stage" aria-live="polite"></div>
-      <div class="reviews__nav">
-        <button class="icon-btn" data-review="-1" aria-label="Previous review">←</button>
-        <div class="reviews__dots"></div>
-        <button class="icon-btn" data-review="1" aria-label="Next review">→</button>
-      </div>
+      <div class="reviews__grid"></div>
     </section>
 
-    <!-- ============ 8. The Exoc difference ============ -->
-    <section class="diff">
-      <h2 class="reveal">Experience the <em>Exoc Fashion</em> difference</h2>
-      <div class="diff__grid">
-        <article class="diff__item reveal">
-          <span class="diff__icon"><svg viewBox="0 0 24 24"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7z" fill="currentColor"/><circle cx="6" cy="17.5" r="2" fill="#fff" stroke="currentColor" stroke-width="1.6"/><circle cx="16.5" cy="17.5" r="2" fill="#fff" stroke="currentColor" stroke-width="1.6"/></svg></span>
-          <h3>Fast shipping</h3>
-          <p>Free UK delivery on everything. Order today and it's usually dispatched the same day.</p>
-        </article>
-        <article class="diff__item reveal">
-          <span class="diff__icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4" fill="currentColor"/><path d="M1.5 20c.6-4 3.6-6 7.5-6s6.9 2 7.5 6z" fill="currentColor"/><path d="m15.5 10 2.2 2.2 4.3-4.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-          <h3>Handpicked quality</h3>
-          <p>Every fascinator, feather and fabric is chosen by hand and carefully packed.</p>
-        </article>
-        <article class="diff__item reveal">
-          <span class="diff__icon"><svg viewBox="0 0 24 24"><path d="m12 2.5 2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6L2.5 9.3l6.6-.8z" fill="currentColor"/></svg></span>
-          <h3>Exclusive collections</h3>
-          <p>Statement millinery, exclusive materials and luxury pieces you won't find elsewhere.</p>
-        </article>
+    <!-- ============ Promise ============ -->
+    <section class="promise">
+      <div class="promise__head reveal">
+        <p class="kicker">The Exoc promise</p>
+        <h2>Small details. <em>Big occasions.</em></h2>
+      </div>
+      <div class="promise__grid">
+        <article class="promise__item reveal"><span class="promise__num">01</span><h3>Fast, free UK delivery</h3><p>Free delivery on everything, usually dispatched the same day you order.</p></article>
+        <article class="promise__item reveal"><span class="promise__num">02</span><h3>Handpicked quality</h3><p>Every fascinator, feather and fabric is chosen by hand and carefully packed.</p></article>
+        <article class="promise__item reveal"><span class="promise__num">03</span><h3>Exclusive collections</h3><p>Statement millinery and exclusive materials you won't find anywhere else.</p></article>
       </div>
     </section>
   </main>
@@ -223,55 +232,93 @@
   <!-- ============ Footer ============ -->
   <footer class="footer">
     <div class="footer__top">
-      <div class="footer__brand">
-        <img src="images/logo.jpg" alt="Exoc Fashion" class="footer__logo" />
-        <p class="footer__tag">Be Classic, Be Exotic.</p>
-        <p><a href="tel:+447532711712">+44 7532 711712</a></p>
-        <p><a href="https://wa.me/447532711712" target="_blank" rel="noopener">Chat on WhatsApp</a></p>
+      <div class="footer__news">
+        <h2>Join the <em>Exoc</em> list</h2>
+        <p>New drops, restocks and occasion edits, straight to your inbox.</p>
+        <form class="news" novalidate>
+          <label class="sr-only" for="news-email">Email address</label>
+          <input id="news-email" type="email" placeholder="Your email address" autocomplete="email" required />
+          <button class="btn btn--gold" data-magnetic>Subscribe</button>
+        </form>
+        <p class="news__msg" role="status" aria-live="polite"></p>
       </div>
-      <div class="footer__cols"><!-- rendered by main.js --></div>
+      <div class="footer__cols"></div>
     </div>
+    <div class="footer__mark" aria-hidden="true">Exoc</div>
     <div class="footer__bottom">
-      <span>© <span id="year">2026</span> Exoc Fashion. All rights reserved.</span>
-      <span><a href="#">Shipping</a> · <a href="#">Returns</a> · <a href="#">Privacy</a> · <a href="#">Terms</a></span>
+      <span>© <span id="year">2026</span> Exoc Fashion</span>
+      <span><a href="tel:+447532711712">+44 7532 711712</a> · <a href="https://wa.me/447532711712" target="_blank" rel="noopener">WhatsApp</a></span>
+      <span><a href="#">Shipping</a> · <a href="#">Returns</a> · <a href="#">Privacy</a></span>
     </div>
   </footer>
 
-  <!-- ============ Mobile drawer menu ============ -->
-  <div class="overlay" hidden></div>
-  <aside class="drawer drawer--left" id="drawer-menu" aria-label="Menu" aria-hidden="true">
-    <div class="drawer__head">
-      <label class="drawer__search">
-        <span class="sr-only">Search</span>
-        <input type="search" placeholder="Search for products" data-drawer-search />
-      </label>
-      <button class="icon-btn" data-close aria-label="Close menu">✕</button>
+  <!-- ============ Sidebar menu ============ -->
+  <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu" aria-hidden="true" data-open="false" data-picking="false" inert>
+    <div class="menu__bg" aria-hidden="true"><div class="menu__glow"></div><div class="menu__grain"></div></div>
+    <div class="menu__inner">
+      <div class="menu__top m-fade" style="--d:.25s">
+        <span class="menu__brand">Exoc <b>Fashion</b></span>
+        <button class="menu__close" data-close-menu data-magnetic>Close <span aria-hidden="true">✕</span></button>
+      </div>
+      <div class="menu__grid">
+        <nav class="menu__list" aria-label="Departments">
+          <div class="menu__label m-fade" style="--d:.32s"><span>Departments</span><span class="menu__live"><i></i>Free UK delivery</span></div>
+          <span class="m-line" style="--d:.32s"></span>
+          <ul class="menu__rows"></ul>
+        </nav>
+        <div class="menu__panel" aria-live="polite">
+          <figure class="menu__img"><img alt="" /></figure>
+          <p class="menu__panel-title"></p>
+          <ul class="menu__subs"></ul>
+        </div>
+      </div>
+      <div class="menu__foot m-fade" style="--d:.7s">
+        <label class="menu__search">
+          <span class="sr-only">Search</span>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <input type="search" placeholder="Search Exoc…" data-menu-search />
+        </label>
+        <a class="pill" href="tel:+447532711712">Call us</a>
+        <a class="pill pill--gold" href="https://wa.me/447532711712" target="_blank" rel="noopener">WhatsApp</a>
+      </div>
     </div>
-    <div class="accordion"></div>
-    <a href="#" class="drawer__link">♡ Wishlist</a>
-  </aside>
+    <span class="menu__ring" aria-hidden="true"></span>
+  </div>
 
-  <!-- ============ Bag drawer ============ -->
-  <aside class="drawer drawer--right" id="drawer-bag" aria-label="Shopping bag" aria-hidden="true">
-    <div class="drawer__head">
-      <h2>Your Bag</h2>
-      <button class="icon-btn" data-close aria-label="Close bag">✕</button>
+  <!-- page transition -->
+  <div class="ptx" data-phase="idle" aria-hidden="true">
+    <div class="ptx__inner">
+      <p class="ptx__eyebrow">Opening</p>
+      <p class="ptx__title"></p>
+      <div class="ptx__bar"><span></span></div>
+    </div>
+  </div>
+
+  <!-- ============ Bag ============ -->
+  <div class="overlay" hidden></div>
+  <aside class="bag" id="bag" aria-label="Shopping bag" aria-hidden="true" inert>
+    <div class="bag__head">
+      <h2>Your bag <span class="bag__n"></span></h2>
+      <button class="round-btn" data-close-bag aria-label="Close bag">✕</button>
     </div>
     <ul class="bag__items"></ul>
     <div class="bag__foot">
       <div class="bag__total"><span>Subtotal</span><strong class="subtotal">£0.00</strong></div>
-      <p class="bag__ship">✓ Free UK delivery on everything</p>
-      <button class="btn btn--maroon btn--block">Checkout</button>
+      <p class="bag__ship">Free UK delivery on everything</p>
+      <button class="btn btn--dark btn--block">Checkout <span aria-hidden="true">→</span></button>
     </div>
   </aside>
 
-  <!-- ============ Floating buttons ============ -->
-  <a class="whatsapp" href="https://wa.me/447532711712" target="_blank" rel="noopener" aria-label="Talk to Exoc on WhatsApp">
-    <span class="whatsapp__icon"><svg viewBox="0 0 32 32" width="30" height="30"><path fill="#fff" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm0 23.7c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.7 10.7 0 1 1 16 26.7Zm5.9-8c-.3-.2-1.9-1-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.8 8.8 0 0 1-4.4-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.1 1.1-1.1 2.7s1.2 3.1 1.3 3.3c.2.2 2.3 3.5 5.5 4.9 2 .9 2.8.9 3.8.8.6-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5l-.6-.3Z"/></svg></span>
-    <span class="whatsapp__bubble">Talk To Exoc</span>
+  <a class="chat" href="https://wa.me/447532711712" target="_blank" rel="noopener" aria-label="Chat with Exoc on WhatsApp" data-magnetic>
+    <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm0 23.7c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.7 10.7 0 1 1 16 26.7Zm5.9-8c-.3-.2-1.9-1-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.8 8.8 0 0 1-4.4-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.1 1.1-1.1 2.7s1.2 3.1 1.3 3.3c.2.2 2.3 3.5 5.5 4.9 2 .9 2.8.9 3.8.8.6-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5l-.6-.3Z"/></svg>
+    <span class="chat__tip">Chat with us</span>
   </a>
-  <button class="to-top" aria-label="Back to top">↑</button>
+
   <div class="toast" role="status" aria-live="polite"></div>
+
+  <!-- custom cursor -->
+  <div class="cursor" aria-hidden="true"><span class="cursor__label"></span></div>
+  <div class="cursor-dot" aria-hidden="true"></div>
 
   <script src="main.js"></script>
 </body>
