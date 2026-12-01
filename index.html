@@ -12,6 +12,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&family=Pinyon+Script&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" as="image" href="images/exoc-glass.webp" />
+  <link rel="preload" as="image" href="images/exoc-gloss.webp" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body class="is-intro">
@@ -83,99 +85,12 @@
         <div class="script">
           <div class="script__tilt">
             <div class="script__intro">
-              <!-- Glass texture (like the "Air" reference); spins up into the header logo on scroll -->
-              <svg viewBox="0 0 1000 420" class="script__glass" aria-hidden="true">
-                <defs>
-                  <!-- what the glass "sees": the sky, flipped like a lens -->
-                  <linearGradient id="lgSky" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stop-color="#ffffff"/>
-                    <stop offset=".42" stop-color="#f4d2c3"/>
-                    <stop offset=".68" stop-color="#d98f7c"/>
-                    <stop offset="1" stop-color="#b9675a"/>
-                  </linearGradient>
-                  <radialGradient id="lgBlob">
-                    <stop offset="0" stop-color="#ffffff"/>
-                    <stop offset=".55" stop-color="#ffffff" stop-opacity=".55"/>
-                    <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
-                  </radialGradient>
-                  <filter id="lgRefract" x="-5%" y="-5%" width="110%" height="110%">
-                    <feTurbulence type="fractalNoise" baseFrequency="0.006 0.014" numOctaves="2" seed="11" result="n"/>
-                    <feDisplacementMap in="SourceGraphic" in2="n" scale="80" xChannelSelector="R" yChannelSelector="B"/>
-                  </filter>
-                  <linearGradient id="glassFill" x1="0" y1="0" x2="0.12" y2="1">
-                    <stop offset="0" stop-color="#ffffff" stop-opacity=".5"/>
-                    <stop offset=".35" stop-color="#ffffff" stop-opacity=".02"/>
-                    <stop offset=".75" stop-color="#e3d2ff" stop-opacity=".16"/>
-                    <stop offset="1" stop-color="#ffffff" stop-opacity=".45"/>
-                  </linearGradient>
-                  <filter id="glassFx" x="-10%" y="-25%" width="120%" height="150%" color-interpolation-filters="sRGB">
-                    <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 80 0" result="A"/>
-                    <feGaussianBlur in="A" stdDeviation="4.5" result="b"/>
-                    <feSpecularLighting in="b" surfaceScale="11" specularConstant="2.1" specularExponent="44" lighting-color="#ffffff" result="s1">
-                      <fePointLight x="260" y="-120" z="260"/>
-                    </feSpecularLighting>
-                    <feSpecularLighting in="b" surfaceScale="9" specularConstant=".9" specularExponent="22" lighting-color="#ffe9f6" result="s2">
-                      <fePointLight x="900" y="520" z="220"/>
-                    </feSpecularLighting>
-                    <feComposite in="s1" in2="s2" operator="arithmetic" k2="1" k3="1" result="s"/>
-                    <feComposite in="s" in2="A" operator="in" result="spec"/>
-                    <feMorphology in="A" operator="erode" radius="1.9" result="er"/>
-                    <feComposite in="A" in2="er" operator="out" result="rimA"/>
-                    <feGaussianBlur in="rimA" stdDeviation=".5" result="rimB"/>
-                    <feFlood flood-color="#ffffff" flood-opacity=".82"/>
-                    <feComposite in2="rimB" operator="in" result="rim"/>
-                    <!-- chromatic dispersion just inside the edges -->
-                    <feMorphology in="A" operator="erode" radius="4.5" result="er3"/>
-                    <feComposite in="er" in2="er3" operator="out" result="band2"/>
-                    <feOffset in="band2" dx="2.2" dy="1.2" result="bR"/>
-                    <feFlood flood-color="#ff4f86" flood-opacity=".65"/>
-                    <feComposite in2="bR" operator="in" result="red"/>
-                    <feOffset in="band2" dx="-2.2" dy="-1.2" result="bB"/>
-                    <feFlood flood-color="#4fb0ff" flood-opacity=".65"/>
-                    <feComposite in2="bB" operator="in" result="blue"/>
-                    <feMerge result="disp"><feMergeNode in="red"/><feMergeNode in="blue"/></feMerge>
-                    <feComposite in="disp" in2="A" operator="in" result="disp2"/>
-                    <feMorphology in="A" operator="erode" radius="8" result="er2"/>
-                    <feComposite in="er" in2="er2" operator="out" result="band"/>
-                    <feGaussianBlur in="band" stdDeviation="2.4" result="bandB"/>
-                    <feFlood flood-color="#6e2f45" flood-opacity=".38"/>
-                    <feComposite in2="bandB" operator="in" result="tint"/>
-                    <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="tint"/><feMergeNode in="disp2"/><feMergeNode in="rim"/><feMergeNode in="spec"/></feMerge>
-                  </filter>
-                  <filter id="glassShadow" x="-10%" y="-20%" width="120%" height="170%">
-                    <feGaussianBlur in="SourceAlpha" stdDeviation="10"/>
-                    <feOffset dy="30" result="o"/>
-                    <feFlood flood-color="#7a2c36" flood-opacity=".24"/>
-                    <feComposite in2="o" operator="in"/>
-                  </filter>
-                  <clipPath id="glassClip"><text x="500" y="300" text-anchor="middle" class="script__text">Exoc</text></clipPath>
-                </defs>
-                <text x="500" y="300" text-anchor="middle" class="script__text" filter="url(#glassShadow)">Exoc</text>
-                <g class="lg-body">
-                  <g clip-path="url(#glassClip)">
-                    <g filter="url(#lgRefract)">
-                      <rect x="-40" y="-40" width="1080" height="500" fill="url(#lgSky)"/>
-                      <ellipse cx="210" cy="320" rx="190" ry="70" fill="url(#lgBlob)"/>
-                      <ellipse cx="520" cy="360" rx="240" ry="60" fill="url(#lgBlob)"/>
-                      <ellipse cx="760" cy="230" rx="170" ry="55" fill="url(#lgBlob)"/>
-                      <ellipse cx="380" cy="150" rx="150" ry="40" fill="url(#lgBlob)" opacity=".7"/>
-                      <ellipse cx="880" cy="340" rx="130" ry="50" fill="url(#lgBlob)" opacity=".8"/>
-                    </g>
-                  </g>
-                  <text x="500" y="300" text-anchor="middle" class="script__text" fill="url(#glassFill)" filter="url(#glassFx)">Exoc</text>
-                  <rect class="glass__shine" x="-400" y="0" width="260" height="420" fill="url(#shine)" clip-path="url(#glassClip)"/>
-                </g>
-              </svg>
-              <svg viewBox="0 0 1000 420" class="script__svg" role="img" aria-label="Exoc Fashion">
-                <defs><clipPath id="scriptClip"><text x="500" y="300" text-anchor="middle" class="script__text">Exoc</text></clipPath></defs>
-                <g class="script__depth">
-                  <text x="500" y="312" text-anchor="middle" class="script__text">Exoc</text>
-                  <text x="500" y="308" text-anchor="middle" class="script__text">Exoc</text>
-                  <text x="500" y="304" text-anchor="middle" class="script__text">Exoc</text>
-                </g>
-                <text x="500" y="300" text-anchor="middle" class="script__text script__face">Exoc</text>
-                <rect class="script__shine" x="-400" y="0" width="300" height="420" fill="url(#shine)" clip-path="url(#scriptClip)"/>
-              </svg>
+              <!-- Pre-rendered glass + gloss wordmark (images scale and spin on the GPU for free) -->
+              <div class="script__art">
+                <img class="script__glass" src="images/exoc-glass.webp" alt="" aria-hidden="true" decoding="async" fetchpriority="high" />
+                <img class="script__svg" src="images/exoc-gloss.webp" alt="Exoc Fashion" decoding="async" />
+                <span class="script__shine" aria-hidden="true"></span>
+              </div>
               <p class="script__sub">Fashion</p>
             </div>
           </div>

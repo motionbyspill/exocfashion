@@ -172,9 +172,21 @@ body.is-intro .header { transform: translateY(-110%); }
 }
 .script__intro { transform-style: preserve-3d; }
 .script__intro { position: relative; }
-.script__svg { width: 100%; height: auto; overflow: visible; opacity: 0; filter: drop-shadow(0 14px 18px rgba(101, 8, 8, .28)); will-change: transform, opacity; }
-.script__glass { position: absolute; left: 0; top: 0; width: 100%; height: auto; overflow: visible; will-change: transform; }
-.glass__shine { animation: shine 4.5s ease-in-out 2.4s infinite; opacity: .9; }
+.script__art { position: relative; aspect-ratio: 1000 / 420; }
+/* images carry 60/40 units of padding around the 1000x420 artwork (room for shadows) */
+.script__glass, .script__svg, .script__shine { position: absolute; left: -6%; top: -9.524%; width: 112%; height: 123.81%; max-width: none; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.script__svg { opacity: 0; will-change: opacity; }
+.script__glass { will-change: opacity; }
+.script__shine {
+  overflow: hidden;
+  -webkit-mask: url(images/exoc-mask.webp) center / 100% 100% no-repeat; mask: url(images/exoc-mask.webp) center / 100% 100% no-repeat;
+}
+.script__shine::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 28%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.75) 50%, transparent);
+  transform: translateX(-120%); animation: sweep 5s ease-in-out 2.6s infinite; will-change: transform;
+}
+@keyframes sweep { 0% { transform: translateX(-120%); } 55%, 100% { transform: translateX(480%); } }
 .script__text { font-family: var(--script); font-size: 330px; }
 .script__face { fill: url(#gloss); stroke: #fff6e6; stroke-width: 2.2; stroke-opacity: .9; }
 .script__depth text { fill: #3a0303; }
@@ -727,3 +739,8 @@ html.lenis, html.lenis body { height: auto; }
 
 /* the scroll engine writes transforms inline; keep the glass crisp */
 .script__glass text { paint-order: stroke; }
+
+/* Lower page: keep reveals on the compositor */
+.pcard, .reveal { will-change: auto; }
+.pcard.is-in, .reveal.is-in { transition-property: opacity, transform; }
+@media (hover: none) { .pcard__media::after { display: none; } .pcard__media { transform: none; } }

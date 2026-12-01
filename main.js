@@ -113,7 +113,7 @@ const wished = new Set();
 const card = (p, i) => `
   <article class="pcard" style="--i:${i % 4}" data-cursor="View">
     <div class="pcard__media">
-      <img src="${img(p.img)}" alt="${p.name}" loading="lazy" draggable="false">
+      <img src="${img(p.img)}" alt="${p.name}" loading="lazy" decoding="async" draggable="false">
       ${p.tag ? `<span class="chip chip--tag">${p.tag}</span>` : ""}
       ${p.was ? `<span class="chip chip--sale">−${off(p)}%</span>` : ""}
       <button class="pcard__wish${wished.has(p.id) ? " is-on" : ""}" data-wish="${p.id}" aria-label="Save ${p.name}" aria-pressed="${wished.has(p.id)}">${heart}</button>
@@ -178,7 +178,7 @@ function showTab(i) {
   $(".board__subs").innerHTML = c.subs.map((s, k) => `<li><a href="#shop" style="--i:${k}" data-go="${c.id}" data-sub="${s}">${s}</a></li>`).join("");
   $(".board__count").textContent = c.count || "";
   $(".board__go").dataset.go = c.id;
-  const items = c.imgs ? c.imgs.map((n) => `<img src="${img(n)}" alt="" loading="lazy" draggable="false">`) : c.tiles;
+  const items = c.imgs ? c.imgs.map((n) => `<img src="${img(n)}" alt="" loading="lazy" decoding="async" draggable="false">`) : c.tiles;
   const pos = fanLayout(items.length);
   $(".fan").innerHTML = items.map((h, k) => `<div class="fan__card${c.imgs ? "" : " fan__card--tile"}" style="--i:${k};--x:${pos[k].x}px;--y:${pos[k].y}px;--r:${pos[k].r}deg">${h}</div>`).join("");
 }
@@ -327,13 +327,16 @@ function runSearch(q) {
 }
 const ctx = document.createElement("canvas").getContext("2d");
 function placeCaret() { const cs = getComputedStyle(qInput); ctx.font = `${cs.fontSize} ${cs.fontFamily}`; caret.style.left = qInput.offsetLeft + ctx.measureText(qInput.value).width + 2 + "px"; }
-let demoOn = false, demoStop = false;
+let demoOn = false, demoStop = false, searchVisible = false;
+new IntersectionObserver(([en]) => (searchVisible = en.isIntersecting)).observe(box);
+const whenVisible = async () => { while (!searchVisible && !demoStop) await wait(400); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function typingDemo() {
   if (demoOn || demoStop || reduceMotion) return;
   demoOn = true; box.classList.add("is-auto");
   for (let k = 0; !demoStop; k = (k + 1) % SEARCH_DEMO.length) {
     const text = SEARCH_DEMO[k];
+    await whenVisible();
     for (let i = 1; i <= text.length && !demoStop; i++) { qInput.value = text.slice(0, i); placeCaret(); if (i % 3 === 0 || i === text.length) runSearch(qInput.value); await wait(55 + Math.random() * 60); }
     await wait(2600);
     for (let i = text.length; i >= 0 && !demoStop; i--) { qInput.value = text.slice(0, i); placeCaret(); await wait(18); }
@@ -513,7 +516,7 @@ const E = {
 };
 const gLines = $$(".giant__line"), gDir = [1, -1, 1];
 const boardMouse = { nx: 0, ny: 0, sx: 0, sy: 0 };
-let M = {}, dirty = true, lastY = -1, prevY = scrollY, hideMark = null, headerHidden = false;
+let M = {}, dirty = true, lastY = -1, lastYs = -1, prevY = scrollY, hideMark = null, headerHidden = false;
 const docTop = (el) => { let t = 0; for (; el; el = el.offsetParent) t += el.offsetTop; return t; };
 function measure() {
   M = {
@@ -533,11 +536,12 @@ function measure() {
 }
 const f = (n, d = 2) => n.toFixed(d);
 
-function render(y, mx, my) {
+function render(y, ys, mx, my) {
   const { vh, vw, mobile } = M;
+  // ys = eased scroll position used by the pinned scenes, so motion stays fluid even at 30fps
   // ---- hero ----
-  if (y < M.skyTop + M.skyH) {
-    const p = clamp01((y - M.skyTop) / Math.max(1, M.skyH - vh));
+  if (ys < M.skyTop + M.skyH) {
+    const p = clamp01((ys - M.skyTop) / Math.max(1, M.skyH - vh));
     // spin (s) runs over the first half of the pinned hero; the headline (c) lands right after
     const s = reduceMotion ? 1 : clamp01(p / 0.5), b = s, c = reduceMotion ? 1 : clamp01((p - 0.42) / 0.38);
     const k = s < 0.5 ? 2 * s * s : 1 - Math.pow(-2 * s + 2, 2) / 2;          // ease in-out
@@ -570,7 +574,7 @@ function render(y, mx, my) {
   } else if (E.mark.style.opacity !== "1") { E.mark.style.opacity = "1"; E.mark.style.pointerEvents = ""; }
 
   // ---- category board ----
-  const bTop = M.boardTop - y;
+  const bTop = M.boardTop - ys;
   boardVisible = bTop < vh && bTop + M.boardH > 0;
   if (boardVisible || dirty) {
     const e = reduceMotion ? 1 : clamp01((vh - bTop) / (vh * 0.7));
@@ -580,7 +584,7 @@ function render(y, mx, my) {
   }
 
   // ---- giant type ----
-  const gTop = M.giantTop - y;
+  const gTop = M.giantTop - ys;
   if ((gTop < vh && gTop + M.giantH > 0) || dirty) {
     const g = reduceMotion ? 0.5 : clamp01(-gTop / Math.max(1, M.giantH - vh));
     const start = vh * 0.55, end = -(M.linesH - vh * 0.45);
@@ -597,8 +601,13 @@ function render(y, mx, my) {
   prevY = y;
 }
 
-function frame() {
+let ys = scrollY, lastT = performance.now();
+function frame(now) {
   const y = scrollY;
+  const dt = Math.min(64, now - lastT); lastT = now;
+  // ease toward the real scroll position (touch only; Lenis already smooths desktop)
+  if (lenis || reduceMotion || Math.abs(y - ys) > (M.vh || 800) * 1.5) ys = y;
+  else { ys += (y - ys) * (1 - Math.pow(1 - 0.24, dt / 16.67)); if (Math.abs(y - ys) < 0.3) ys = y; }
   let moved = false;
   if (finePointer && !reduceMotion) {
     const nx = lerp(mouse.sx, mouse.nx, 0.08), ny = lerp(mouse.sy, mouse.ny, 0.08);
@@ -607,7 +616,7 @@ function frame() {
     if (Math.abs(bx - boardMouse.sx) > 0.0004 || Math.abs(by - boardMouse.sy) > 0.0004) { boardMouse.sx = bx; boardMouse.sy = by; moved = true; }
     if (moved && menuOpen) { menuEl.style.setProperty("--mx", f(mouse.sx, 3)); menuEl.style.setProperty("--my", f(mouse.sy, 3)); }
   }
-  if (dirty || moved || y !== lastY) { render(y, mouse.sx, mouse.sy); lastY = y; dirty = false; }
+  if (dirty || moved || y !== lastY || ys !== lastYs) { render(y, ys, mouse.sx, mouse.sy); lastY = y; lastYs = ys; dirty = false; }
   if (hasCursor) {
     ring.x = lerp(ring.x, mouse.x, 0.18); ring.y = lerp(ring.y, mouse.y, 0.18);
     cursor.style.translate = `${f(ring.x, 1)}px ${f(ring.y, 1)}px`;
