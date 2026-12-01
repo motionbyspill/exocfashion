@@ -113,13 +113,12 @@ body.is-intro .header { transform: translateY(-110%); }
 .menu-btn:hover .menu-btn__lines i:last-child { width: 10px; }
 .menu-btn__text { font-family: var(--head); font-weight: 700; font-size: 14px; }
 
-.wordmark { display: flex; flex-direction: column; align-items: center; line-height: 1; transition: opacity .5s var(--ease), transform .5s var(--ease); }
+.wordmark { display: flex; flex-direction: column; align-items: center; line-height: 1; opacity: 0; }
 .wordmark svg { width: 118px; height: auto; overflow: visible; margin-bottom: -10px; }
 .wordmark text { font-family: var(--script); font-size: 330px; }
 .wm-face { fill: url(#gloss); stroke: #fff6e6; stroke-width: 3; }
 .wm-depth { fill: #3a0303; }
 .wordmark span { font-family: var(--head); font-weight: 800; font-size: 9px; letter-spacing: .72em; padding-left: .72em; text-transform: uppercase; color: var(--maroon); }
-.header.hide-mark .wordmark { opacity: 0; transform: translateY(-8px); pointer-events: none; }
 
 .header__actions { justify-self: end; display: flex; align-items: center; gap: 8px; }
 .hbtn { height: 44px; min-width: 44px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: rgba(255,255,255,.5); border: 1px solid rgba(255,255,255,.7); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-family: var(--head); font-weight: 700; font-size: 14px; transition: background .3s; }
@@ -150,7 +149,7 @@ body.is-intro .header { transform: translateY(-110%); }
 /* =====================================================================
    Hero sky — JS sets --b (lift) and --c (copy), 0..1
    ===================================================================== */
-.sky { --b: 0; --c: 0; position: relative; height: 230vh; background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 55%, var(--sky-low) 100%); }
+.sky { --b: 0; --c: 0; position: relative; height: 190vh; background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 55%, var(--sky-low) 100%); }
 .sky__stick { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .sky__parallax { position: absolute; inset: 0; transform: translateY(calc(var(--b) * -10vh)) scale(calc(1 + var(--b) * .12)); }
 .clouds--far, .clouds--near { will-change: transform; }
@@ -173,7 +172,7 @@ body.is-intro .header { transform: translateY(-110%); }
 }
 .script__intro { transform-style: preserve-3d; }
 .script__intro { position: relative; }
-.script__svg { width: 100%; height: auto; overflow: visible; visibility: hidden; }
+.script__svg { width: 100%; height: auto; overflow: visible; opacity: 0; filter: drop-shadow(0 14px 18px rgba(101, 8, 8, .28)); will-change: transform, opacity; }
 .script__glass { position: absolute; left: 0; top: 0; width: 100%; height: auto; overflow: visible; will-change: transform; }
 .glass__shine { animation: shine 4.5s ease-in-out 2.4s infinite; opacity: .9; }
 .script__text { font-family: var(--script); font-size: 330px; }
@@ -654,7 +653,7 @@ body.is-intro .chat { opacity: 0; pointer-events: none; }
   .wordmark svg { width: 92px; }
   .wordmark span { font-size: 8px; }
 
-  .sky { height: 210vh; }
+  .sky { height: 165vh; }
   .script { top: 44%; }
   .sky__copy { left: var(--gutter); right: var(--gutter); width: auto; top: 90px; text-align: center; transform: translateY(calc((1 - var(--c)) * 6vh)); }
   .sky__copy .kicker::before { display: none; }

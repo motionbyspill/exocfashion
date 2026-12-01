@@ -538,17 +538,23 @@ function render(y, mx, my) {
   // ---- hero ----
   if (y < M.skyTop + M.skyH) {
     const p = clamp01((y - M.skyTop) / Math.max(1, M.skyH - vh));
-    const b = reduceMotion ? 1 : clamp01(p / 0.45), c = reduceMotion ? 1 : clamp01((p - 0.5) / 0.35);
-    // spin to the top: a full turn on the vertical axis while it rises and shrinks into the header logo
-    const s = reduceMotion ? 1 : clamp01(p / 0.45);
+    // spin (s) runs over the first half of the pinned hero; the headline (c) lands right after
+    const s = reduceMotion ? 1 : clamp01(p / 0.5), b = s, c = reduceMotion ? 1 : clamp01((p - 0.42) / 0.38);
     const k = s < 0.5 ? 2 * s * s : 1 - Math.pow(-2 * s + 2, 2) / 2;          // ease in-out
     const ty = (M.markCY - M.svgCY) * k, sc = 1 + (M.markScale - 1) * k;
     E.script.style.transform = `translate(-50%, -50%) translate3d(0, ${f(ty, 1)}px, 0) scale(${f(sc, 4)})`;
     E.tilt.style.transform = `perspective(1100px) rotateY(${f(k * 360 + mx * 13 * (1 - s))}deg) rotateX(${f(-my * 9 * (1 - s) + Math.sin(k * Math.PI) * 14)}deg)`;
-    E.script.style.opacity = f(clamp01((1 - s) / 0.08), 3);
+    // glass turns into the glossy logo during the second half of the turn, so it lands crisp
+    const gloss = clamp01((s - 0.4) / 0.4);
+    E.solid.style.opacity = f(gloss, 3);
+    E.glass.style.opacity = f(1 - gloss, 3);
+    E.glass.style.visibility = gloss >= 1 ? "hidden" : "";
     E.sub.style.opacity = f(clamp01(1 - s * 4), 3);
-    E.glass.style.opacity = "1";
-    E.glass.style.visibility = s >= 1 ? "hidden" : "";
+    // seamless handoff: the spinning logo and the header logo cross-fade in the same spot
+    const hand = clamp01((s - 0.9) / 0.1);
+    E.script.style.opacity = f(1 - hand, 3);
+    E.mark.style.opacity = f(hand, 3);
+    E.mark.style.pointerEvents = hand > 0.5 ? "" : "none";
     E.par.style.transform = `translate3d(0, ${f(-b * 0.1 * vh, 1)}px, 0) scale(${f(1 + b * 0.12, 4)})`;
     E.far.style.transform = `translate3d(${f(-mx * 18)}px, ${f(-my * 12)}px, 0)`;
     E.near.style.transform = `translate3d(${f(-mx * 46)}px, ${f(-my * 26)}px, 0)`;
@@ -560,10 +566,8 @@ function render(y, mx, my) {
       : `translate3d(0, ${f((1 - b) * 115)}%, 0) rotate(${f((1 - b) * 6)}deg)`;
     E.modelImg.style.transform = `scale(${f(1.15 - c * 0.1, 4)})`;
     E.cue.style.opacity = f(clamp01(1 - b * 3), 3);
-    const hm = s < 0.92;
-    if (hm !== hideMark) { hideMark = hm; header.classList.toggle("hide-mark", hm); }
     if (finePointer) { sky.style.setProperty("--mx", f(mx, 3)); sky.style.setProperty("--my", f(my, 3)); }
-  } else if (hideMark) { hideMark = false; header.classList.remove("hide-mark"); }
+  } else if (E.mark.style.opacity !== "1") { E.mark.style.opacity = "1"; E.mark.style.pointerEvents = ""; }
 
   // ---- category board ----
   const bTop = M.boardTop - y;
@@ -611,6 +615,7 @@ function frame() {
   }
   requestAnimationFrame(frame);
 }
+E.mark.style.transition = "none";
 measure();
 new ResizeObserver(() => measure()).observe(document.body);
 addEventListener("resize", () => { measure(); showTab(tabIndex); });
