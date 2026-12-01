@@ -79,10 +79,65 @@
         </div>
         <div class="intro__flare" aria-hidden="true"></div>
 
-        <!-- Glossy 3D Exoc wordmark: scroll wrapper > mouse tilt > intro swing -->
+        <!-- Exoc wordmark: scroll wrapper > mouse tilt > intro swing; glass layer over glossy layer -->
         <div class="script">
           <div class="script__tilt">
             <div class="script__intro">
+              <!-- Clear-glass "Air" texture for the opening; fades to the glossy version on scroll -->
+              <svg viewBox="0 0 1000 420" class="script__glass" aria-hidden="true">
+                <defs>
+                  <linearGradient id="glassFill" x1="0" y1="0" x2="0.12" y2="1">
+                    <stop offset="0" stop-color="#ffffff" stop-opacity=".78"/>
+                    <stop offset=".38" stop-color="#fff1f1" stop-opacity=".2"/>
+                    <stop offset=".72" stop-color="#d8c4ff" stop-opacity=".34"/>
+                    <stop offset="1" stop-color="#ffffff" stop-opacity=".7"/>
+                  </linearGradient>
+                  <filter id="glassFx" x="-10%" y="-25%" width="120%" height="150%" color-interpolation-filters="sRGB">
+                    <feGaussianBlur in="SourceAlpha" stdDeviation="4.5" result="b"/>
+                    <feSpecularLighting in="b" surfaceScale="11" specularConstant="1.7" specularExponent="38" lighting-color="#ffffff" result="s1">
+                      <fePointLight x="260" y="-120" z="260"/>
+                    </feSpecularLighting>
+                    <feSpecularLighting in="b" surfaceScale="9" specularConstant=".8" specularExponent="22" lighting-color="#ffe9f6" result="s2">
+                      <fePointLight x="900" y="520" z="220"/>
+                    </feSpecularLighting>
+                    <feComposite in="s1" in2="s2" operator="arithmetic" k2="1" k3="1" result="s"/>
+                    <feComposite in="s" in2="SourceAlpha" operator="in" result="spec"/>
+                    <feMorphology in="SourceAlpha" operator="erode" radius="2.2" result="er"/>
+                    <feComposite in="SourceAlpha" in2="er" operator="out" result="rimA"/>
+                    <feGaussianBlur in="rimA" stdDeviation=".55" result="rimB"/>
+                    <feFlood flood-color="#ffffff"/>
+                    <feComposite in2="rimB" operator="in" result="rim"/>
+                    <feMorphology in="SourceAlpha" operator="erode" radius="8" result="er2"/>
+                    <feComposite in="er" in2="er2" operator="out" result="band"/>
+                    <feGaussianBlur in="band" stdDeviation="2.4" result="bandB"/>
+                    <feFlood flood-color="#6e2f45" flood-opacity=".42"/>
+                    <feComposite in2="bandB" operator="in" result="tint"/>
+                    <feOffset in="bandB" dx="-3" dy="-4" result="bandO"/>
+                    <feFlood flood-color="#9fd3ff" flood-opacity=".28"/>
+                    <feComposite in2="bandO" operator="in" result="iris"/>
+                    <feComposite in="iris" in2="SourceAlpha" operator="in" result="iris2"/>
+                    <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="tint"/><feMergeNode in="iris2"/><feMergeNode in="rim"/><feMergeNode in="spec"/></feMerge>
+                  </filter>
+                  <filter id="glassBack" x="-10%" y="-25%" width="120%" height="150%" color-interpolation-filters="sRGB">
+                    <feMorphology in="SourceAlpha" operator="erode" radius="2" result="er"/>
+                    <feComposite in="SourceAlpha" in2="er" operator="out" result="rim"/>
+                    <feFlood flood-color="#ffffff" flood-opacity=".55"/>
+                    <feComposite in2="rim" operator="in" result="rimW"/>
+                    <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="rimW"/></feMerge>
+                  </filter>
+                  <filter id="glassShadow" x="-10%" y="-20%" width="120%" height="170%">
+                    <feGaussianBlur in="SourceAlpha" stdDeviation="10"/>
+                    <feOffset dy="30" result="o"/>
+                    <feFlood flood-color="#7a2c36" flood-opacity=".26"/>
+                    <feComposite in2="o" operator="in"/>
+                  </filter>
+                  <clipPath id="glassClip"><text x="500" y="300" text-anchor="middle" class="script__text">Exoc</text></clipPath>
+                </defs>
+                <text x="500" y="300" text-anchor="middle" class="script__text" filter="url(#glassShadow)">Exoc</text>
+                <text x="500" y="310" text-anchor="middle" class="script__text" fill="rgba(122,44,64,.16)" filter="url(#glassBack)">Exoc</text>
+                <text x="500" y="300" text-anchor="middle" class="script__text" fill="url(#glassFill)" filter="url(#glassFx)">Exoc</text>
+                <rect class="glass__shine" x="-400" y="0" width="260" height="420" fill="url(#shine)" clip-path="url(#glassClip)"/>
+              </svg>
               <svg viewBox="0 0 1000 420" class="script__svg" role="img" aria-label="Exoc Fashion">
                 <defs><clipPath id="scriptClip"><text x="500" y="300" text-anchor="middle" class="script__text">Exoc</text></clipPath></defs>
                 <g class="script__depth">
@@ -115,9 +170,6 @@
 
         <div class="scroll-cue" aria-hidden="true"><span></span>Scroll</div>
 
-        <!-- cinematic letterbox -->
-        <div class="intro__bar intro__bar--top" aria-hidden="true"><span>Exoc Fashion</span><span class="intro__count">00</span></div>
-        <div class="intro__bar intro__bar--bot" aria-hidden="true"><span>Be Classic, Be Exotic</span><span>exocfashion.com</span></div>
         <button class="intro__skip">Skip intro</button>
       </div>
     </section>
@@ -320,6 +372,7 @@
   <div class="cursor" aria-hidden="true"><span class="cursor__label"></span></div>
   <div class="cursor-dot" aria-hidden="true"></div>
 
+  <script src="vendor/lenis.min.js"></script>
   <script src="main.js"></script>
 </body>
 </html>

@@ -52,6 +52,14 @@ const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
 const isWide = () => innerWidth > 1080;
 const html = document.documentElement;
 
+/* Smooth inertia scrolling on desktop (native scrolling stays on touch devices) */
+const lenis = window.Lenis && finePointer && !reduceMotion ? new window.Lenis({ lerp: 0.09, wheelMultiplier: 1, smoothWheel: true }) : null;
+if (lenis) { lenis.stop(); (function raf(t) { lenis.raf(t); requestAnimationFrame(raf); })(performance.now()); }
+function setLock(on) {
+  html.classList.toggle("is-locked", on);
+  if (lenis) on ? lenis.stop() : lenis.start();
+}
+
 /* =====================================================================
    1. Cinematic intro
    ===================================================================== */
@@ -62,19 +70,13 @@ function finishIntro() {
   if (introDone) return;
   introDone = true;
   document.body.classList.remove("is-intro");
-  html.classList.remove("is-locked");
+  setLock(false);
   removeEventListener("wheel", finishIntro);
   removeEventListener("touchmove", finishIntro);
   removeEventListener("keydown", finishIntro);
 }
 if (reduceMotion) finishIntro();
 else {
-  const t0 = performance.now(), count = $(".intro__count");
-  (function tick(now) {
-    if (introDone) return;
-    count.textContent = String(Math.min(100, Math.round(((now - t0) / 3200) * 100))).padStart(2, "0");
-    requestAnimationFrame(tick);
-  })(t0);
   setTimeout(finishIntro, 4200);
   $(".intro__skip").addEventListener("click", finishIntro);
   // trying to scroll or pressing a key skips straight in
@@ -223,7 +225,7 @@ function openMenu(fromEl = menuBtn) {
   clearTimeout(closeTimer);
   menu.inert = false; menu.setAttribute("aria-hidden", "false"); menu.dataset.open = "true"; menu.dataset.picking = "false";
   menuBtn.setAttribute("aria-expanded", "true");
-  html.classList.add("is-locked"); menuOpen = true;
+  setLock(true); menuOpen = true;
   if (isWide()) setDept(activeDept);
   setTimeout(() => $(".menu__close").focus({ preventScroll: true }), 400);
 }
@@ -233,7 +235,7 @@ function closeMenu(instant = false) {
   if (instant) menu.style.transition = "none";
   menu.dataset.open = "false"; menu.setAttribute("aria-hidden", "true"); menuBtn.setAttribute("aria-expanded", "false");
   $$(".mrow").forEach((r) => r.classList.remove("is-open", "is-picked"));
-  if (introDone && !$(".bag").classList.contains("is-open")) html.classList.remove("is-locked");
+  if (introDone && !$(".bag").classList.contains("is-open")) setLock(false);
   closeTimer = setTimeout(() => { menu.inert = true; menu.style.transition = ""; }, instant ? 30 : 600);
 }
 menuBtn.addEventListener("click", () => (menuOpen ? closeMenu() : openMenu()));
@@ -255,10 +257,20 @@ const later = (fn, ms) => setTimeout(fn, ms);
 let ptxBusy = false;
 /** Instant scroll (ignores CSS smooth scrolling) — used behind the transition panel. */
 function jumpTo(sel) {
+  const y = $(sel).getBoundingClientRect().top + scrollY - 70;
+  if (lenis) { lenis.start(); lenis.scrollTo(y, { immediate: true, force: true }); return; }
   html.style.scrollBehavior = "auto";
-  scrollTo(0, $(sel).getBoundingClientRect().top + scrollY - 70);
+  scrollTo(0, y);
   requestAnimationFrame(() => (html.style.scrollBehavior = ""));
 }
+// in-page anchor links glide with Lenis
+document.addEventListener("click", (e) => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a || !lenis || a.dataset.go !== undefined || a.closest("[data-go]")) return;
+  const t = a.getAttribute("href") === "#top" ? 0 : $(a.getAttribute("href"));
+  if (t === null) return;
+  e.preventDefault(); lenis.scrollTo(t, { offset: -70, duration: 1.4 });
+});
 /** Cinematic jump to the shop, filtered to a department / sub-category. */
 function go(deptId, sub, row) {
   if (ptxBusy) return;
@@ -355,8 +367,8 @@ function renderBag() {
   try { localStorage.setItem(KEY, JSON.stringify(bag)); } catch {}
 }
 function toast(msg) { const t = $(".toast"); t.textContent = msg; t.classList.add("is-visible"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("is-visible"), 2400); }
-function openBag() { overlay.hidden = false; requestAnimationFrame(() => overlay.classList.add("is-visible")); bagEl.classList.add("is-open"); bagEl.inert = false; bagEl.setAttribute("aria-hidden", "false"); html.classList.add("is-locked"); }
-function closeBag() { overlay.classList.remove("is-visible"); bagEl.classList.remove("is-open"); bagEl.inert = true; bagEl.setAttribute("aria-hidden", "true"); if (introDone && !menuOpen) html.classList.remove("is-locked"); setTimeout(() => (overlay.hidden = true), 400); }
+function openBag() { overlay.hidden = false; requestAnimationFrame(() => overlay.classList.add("is-visible")); bagEl.classList.add("is-open"); bagEl.inert = false; bagEl.setAttribute("aria-hidden", "false"); setLock(true); }
+function closeBag() { overlay.classList.remove("is-visible"); bagEl.classList.remove("is-open"); bagEl.inert = true; bagEl.setAttribute("aria-hidden", "true"); if (introDone && !menuOpen) setLock(false); setTimeout(() => (overlay.hidden = true), 400); }
 $(".bag-btn").addEventListener("click", openBag);
 $("[data-close-bag]").addEventListener("click", closeBag);
 overlay.addEventListener("click", closeBag);
@@ -403,7 +415,8 @@ addEventListener("pointermove", (e) => {
 // custom cursor
 const cursor = $(".cursor"), dot = $(".cursor-dot"), cLabel = $(".cursor__label");
 const ring = { x: mouse.x, y: mouse.y };
-if (finePointer && !reduceMotion) {
+const hasCursor = finePointer && !reduceMotion;
+if (hasCursor) {
   document.body.classList.add("has-cursor");
   addEventListener("pointerover", (e) => {
     const t = e.target;
@@ -413,7 +426,7 @@ if (finePointer && !reduceMotion) {
     cursor.classList.toggle("is-label", !!label && !(link && link.closest(".pcard__wish")));
     cLabel.textContent = label || "";
     cursor.classList.toggle("is-link", !!link && !label);
-    cursor.classList.toggle("is-light", !!t.closest(".menu, .promise, .footer, .search, .ticker, .giant, .intro__bar, .tab.is-active"));
+    cursor.classList.toggle("is-light", !!t.closest(".menu, .promise, .footer, .search, .ticker, .giant, .tab.is-active"));
   });
   addEventListener("pointerdown", () => cursor.classList.add("is-down"));
   addEventListener("pointerup", () => cursor.classList.remove("is-down"));
@@ -520,9 +533,14 @@ addEventListener("resize", () => { onScroll(); showTab(tabIndex); });
 
 (function loop() {
   // smoothed mouse → CSS vars for parallax
-  mouse.sx = lerp(mouse.sx, mouse.nx, 0.08); mouse.sy = lerp(mouse.sy, mouse.ny, 0.08);
-  html.style.setProperty("--mx", mouse.sx.toFixed(4)); html.style.setProperty("--my", mouse.sy.toFixed(4));
-  if (document.body.classList.contains("has-cursor")) {
+  if (finePointer && !reduceMotion) {
+    const nx = lerp(mouse.sx, mouse.nx, 0.08), ny = lerp(mouse.sy, mouse.ny, 0.08);
+    if (Math.abs(nx - mouse.sx) > 0.0004 || Math.abs(ny - mouse.sy) > 0.0004) {
+      mouse.sx = nx; mouse.sy = ny;
+      html.style.setProperty("--mx", nx.toFixed(4)); html.style.setProperty("--my", ny.toFixed(4));
+    }
+  }
+  if (hasCursor) {
     ring.x = lerp(ring.x, mouse.x, 0.18); ring.y = lerp(ring.y, mouse.y, 0.18);
     cursor.style.translate = `${ring.x}px ${ring.y}px`;
     dot.style.translate = `${mouse.x}px ${mouse.y}px`;
