@@ -458,10 +458,12 @@ addEventListener("pointermove", (e) => {
     t.style.setProperty("--tx", (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3));
     t.style.setProperty("--ty", (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
   }
-  const bw = $(".board-wrap"), b = $(".board").getBoundingClientRect();
-  if (e.clientY > b.top - 100 && e.clientY < b.bottom + 100) {
-    bw.style.setProperty("--bx", (((e.clientX - b.left) / b.width) * 2 - 1).toFixed(3));
-    bw.style.setProperty("--by", (((e.clientY - b.top) / b.height) * 2 - 1).toFixed(3));
+  if (boardVisible) {
+    const b = boardEl.getBoundingClientRect();
+    if (e.clientY > b.top - 100 && e.clientY < b.bottom + 100) {
+      boardMouse.nx = Math.max(-1, Math.min(1, ((e.clientX - b.left) / b.width) * 2 - 1));
+      boardMouse.ny = Math.max(-1, Math.min(1, ((e.clientY - b.top) / b.height) * 2 - 1));
+    }
   }
 }, { passive: true });
 
@@ -490,6 +492,7 @@ addEventListener("pointermove", (e) => {
 // footer spotlight
 const fmark = $(".footer__mark");
 addEventListener("pointermove", (e) => {
+  if (scrollY + innerHeight < document.documentElement.scrollHeight - 1600) return;
   const r = fmark.getBoundingClientRect();
   if (e.clientY < r.top - 300) return;
   $(".footer").style.setProperty("--fx", e.clientX - r.left + "px");
@@ -497,56 +500,140 @@ addEventListener("pointermove", (e) => {
 }, { passive: true });
 
 /* =====================================================================
-   9. Scroll-driven scenes + render loop
+   9. Scroll engine — measures once, then each frame only writes
+      transforms/opacity directly (no layout reads, no CSS transitions)
    ===================================================================== */
-const sky = $(".sky"), skyCopy = $(".sky__copy"), boardWrap = $(".board-wrap"), boardEl = $(".board");
-const giant = $(".giant"), lines = $(".giant__lines"), header = $(".header");
-let lastY = scrollY;
-const progress = (el, h) => { const r = el.getBoundingClientRect(); return clamp01(-r.top / Math.max(1, r.height - h)); };
-
-function onScroll() {
-  const vh = innerHeight, y = scrollY;
-  if (reduceMotion) {
-    sky.style.cssText = "--b:1;--c:1"; boardWrap.style.setProperty("--e", 1);
-  } else {
-    const p = progress(sky, vh);
-    const b = clamp01(p / 0.45), c = clamp01((p - 0.5) / 0.35);
-    sky.style.setProperty("--b", b.toFixed(4)); sky.style.setProperty("--c", c.toFixed(4));
-    skyCopy.classList.toggle("is-live", c > 0.5);
-    header.classList.toggle("hide-mark", c < 0.3 && y < vh * 2);
-
-    const br = boardEl.getBoundingClientRect();
-    boardWrap.style.setProperty("--e", clamp01((vh - br.top) / (vh * 0.7)).toFixed(4));
-    boardVisible = br.top < vh && br.bottom > 0;
-
-    const g = progress(giant, vh), start = vh * 0.55, end = -(lines.offsetHeight - vh * 0.45);
-    giant.style.setProperty("--g", g.toFixed(4));
-    lines.style.setProperty("--ty", (start + (end - start) * g).toFixed(1) + "px");
-  }
-  header.classList.toggle("is-solid", y > 40);
-  if (!menuOpen) header.classList.toggle("is-hidden", y > lastY && y > vh * 2.6);
-  lastY = y;
+const sky = $(".sky"), skyCopy = $(".sky__copy"), boardEl = $(".board"), fan = $(".fan");
+const giant = $(".giant"), lines = $(".giant__lines"), header = $(".header"), menuEl = $("#menu");
+const E = {
+  script: $(".script"), tilt: $(".script__tilt"), glass: $(".script__glass"), solid: $(".script__svg"),
+  par: $(".sky__parallax"), far: $(".clouds--far"), near: $(".clouds--near"),
+  model: $(".sky__model"), modelImg: $(".sky__model img"), cue: $(".scroll-cue"),
+};
+const gLines = $$(".giant__line"), gDir = [1, -1, 1];
+const boardMouse = { nx: 0, ny: 0, sx: 0, sy: 0 };
+let M = {}, dirty = true, lastY = -1, prevY = scrollY, hideMark = null, headerHidden = false;
+const docTop = (el) => { let t = 0; for (; el; el = el.offsetParent) t += el.offsetTop; return t; };
+function measure() {
+  M = {
+    vh: innerHeight, vw: innerWidth, mobile: innerWidth <= 760,
+    skyTop: docTop(sky), skyH: sky.offsetHeight,
+    boardTop: docTop(boardEl), boardH: boardEl.offsetHeight,
+    giantTop: docTop(giant), giantH: giant.offsetHeight, linesH: lines.offsetHeight,
+  };
+  dirty = true;
 }
-let ticking = false;
-addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { onScroll(); ticking = false; }); } }, { passive: true });
-addEventListener("resize", () => { onScroll(); showTab(tabIndex); });
+const f = (n, d = 2) => n.toFixed(d);
 
-(function loop() {
-  // smoothed mouse → CSS vars for parallax
+function render(y, mx, my) {
+  const { vh, vw, mobile } = M;
+  // ---- hero ----
+  if (y < M.skyTop + M.skyH) {
+    const p = clamp01((y - M.skyTop) / Math.max(1, M.skyH - vh));
+    const b = reduceMotion ? 1 : clamp01(p / 0.45), c = reduceMotion ? 1 : clamp01((p - 0.5) / 0.35);
+    E.script.style.transform = `translate(-50%, -50%) translate3d(0, ${f(-b * 0.3 * vh, 1)}px, 0) scale(${f(1 - b * 0.5, 4)})`;
+    E.script.style.opacity = f(clamp01(1 - c * 4), 3);
+    E.tilt.style.transform = `perspective(1100px) rotateX(${f(-my * 9 + b * 34)}deg) rotateY(${f(mx * 13)}deg)`;
+    const solid = clamp01(b * 2.6);
+    E.solid.style.opacity = f(solid, 3);
+    E.glass.style.opacity = f(1 - solid, 3);
+    E.glass.style.visibility = solid >= 1 ? "hidden" : "";
+    E.par.style.transform = `translate3d(0, ${f(-b * 0.1 * vh, 1)}px, 0) scale(${f(1 + b * 0.12, 4)})`;
+    E.far.style.transform = `translate3d(${f(-mx * 18)}px, ${f(-my * 12)}px, 0)`;
+    E.near.style.transform = `translate3d(${f(-mx * 46)}px, ${f(-my * 26)}px, 0)`;
+    skyCopy.style.opacity = f(c, 3);
+    skyCopy.style.transform = mobile ? `translate3d(0, ${f((1 - c) * 0.06 * vh, 1)}px, 0)` : `translate3d(0, calc(-45% + ${f((1 - c) * 0.08 * vh, 1)}px), 0)`;
+    skyCopy.classList.toggle("is-live", c > 0.5);
+    E.model.style.transform = mobile
+      ? `translateX(50%) translate3d(0, ${f((1 - b) * 115 + c * 30)}%, 0) scale(${f(1 - c * 0.1, 4)})`
+      : `translate3d(0, ${f((1 - b) * 115)}%, 0) rotate(${f((1 - b) * 6)}deg)`;
+    E.modelImg.style.transform = `scale(${f(1.15 - c * 0.1, 4)})`;
+    E.cue.style.opacity = f(clamp01(1 - b * 3), 3);
+    const hm = c < 0.3;
+    if (hm !== hideMark) { hideMark = hm; header.classList.toggle("hide-mark", hm); }
+    if (finePointer) { sky.style.setProperty("--mx", f(mx, 3)); sky.style.setProperty("--my", f(my, 3)); }
+  } else if (hideMark) { hideMark = false; header.classList.remove("hide-mark"); }
+
+  // ---- category board ----
+  const bTop = M.boardTop - y;
+  boardVisible = bTop < vh && bTop + M.boardH > 0;
+  if (boardVisible || dirty) {
+    const e = reduceMotion ? 1 : clamp01((vh - bTop) / (vh * 0.7));
+    boardEl.style.transform = `perspective(1400px) rotateX(${f((1 - e) * 30 + boardMouse.sy * 3)}deg) rotateY(${f(boardMouse.sx * 4)}deg) translate3d(0, ${f((1 - e) * 60, 1)}px, 0) scale(${f(0.84 + e * 0.16, 4)})`;
+    boardEl.style.opacity = f(0.2 + e * 0.8, 3);
+    fan.style.transform = `translate3d(${f(boardMouse.sx * 14)}px, ${f(boardMouse.sy * 10)}px, 0)`;
+  }
+
+  // ---- giant type ----
+  const gTop = M.giantTop - y;
+  if ((gTop < vh && gTop + M.giantH > 0) || dirty) {
+    const g = reduceMotion ? 0.5 : clamp01(-gTop / Math.max(1, M.giantH - vh));
+    const start = vh * 0.55, end = -(M.linesH - vh * 0.45);
+    lines.style.transform = reduceMotion ? "none" : `translate3d(0, ${f(start + (end - start) * g, 1)}px, 0)`;
+    gLines.forEach((el, i) => { el.style.transform = `translate3d(${f(((mx * 3 + (g - 0.5) * 10) * gDir[i] * vw) / 100, 1)}px, 0, 0)`; });
+  }
+
+  // ---- header: hide while scrolling down, show on the way up ----
+  let hide = headerHidden;
+  if (menuOpen || y < vh * 2.6) hide = false;
+  else if (y > prevY + 2) hide = true;
+  else if (y < prevY - 2) hide = false;
+  if (hide !== headerHidden) { headerHidden = hide; header.classList.toggle("is-hidden", hide); }
+  prevY = y;
+}
+
+function frame() {
+  const y = scrollY;
+  let moved = false;
   if (finePointer && !reduceMotion) {
     const nx = lerp(mouse.sx, mouse.nx, 0.08), ny = lerp(mouse.sy, mouse.ny, 0.08);
-    if (Math.abs(nx - mouse.sx) > 0.0004 || Math.abs(ny - mouse.sy) > 0.0004) {
-      mouse.sx = nx; mouse.sy = ny;
-      html.style.setProperty("--mx", nx.toFixed(4)); html.style.setProperty("--my", ny.toFixed(4));
-    }
+    if (Math.abs(nx - mouse.sx) > 0.0004 || Math.abs(ny - mouse.sy) > 0.0004) { mouse.sx = nx; mouse.sy = ny; moved = true; }
+    const bx = lerp(boardMouse.sx, boardMouse.nx, 0.1), by = lerp(boardMouse.sy, boardMouse.ny, 0.1);
+    if (Math.abs(bx - boardMouse.sx) > 0.0004 || Math.abs(by - boardMouse.sy) > 0.0004) { boardMouse.sx = bx; boardMouse.sy = by; moved = true; }
+    if (moved && menuOpen) { menuEl.style.setProperty("--mx", f(mouse.sx, 3)); menuEl.style.setProperty("--my", f(mouse.sy, 3)); }
   }
+  if (dirty || moved || y !== lastY) { render(y, mouse.sx, mouse.sy); lastY = y; dirty = false; }
   if (hasCursor) {
     ring.x = lerp(ring.x, mouse.x, 0.18); ring.y = lerp(ring.y, mouse.y, 0.18);
-    cursor.style.translate = `${ring.x}px ${ring.y}px`;
+    cursor.style.translate = `${f(ring.x, 1)}px ${f(ring.y, 1)}px`;
     dot.style.translate = `${mouse.x}px ${mouse.y}px`;
   }
-  requestAnimationFrame(loop);
-})();
+  requestAnimationFrame(frame);
+}
+measure();
+new ResizeObserver(() => measure()).observe(document.body);
+addEventListener("resize", () => { measure(); showTab(tabIndex); });
+addEventListener("load", measure);
+if (document.fonts) document.fonts.ready.then(measure);
+requestAnimationFrame(frame);
+
+/* Liquid: the glass forms like liquid in the intro, and ripples when the mouse touches it */
+const liquidMap = $("#lgLiquidMap"), wobble = $(".lg-wobble");
+let liquidRaf = 0;
+const liquidOff = () => wobble.setAttribute("filter", "none");
+function ripple(from, dur, delay = 0) {
+  cancelAnimationFrame(liquidRaf);
+  wobble.setAttribute("filter", "url(#lgLiquid)");
+  const t0 = performance.now() + delay;
+  const step = (now) => {
+    const t = (now - t0) / dur;
+    if (t < 0) { liquidMap.setAttribute("scale", from); liquidRaf = requestAnimationFrame(step); return; }
+    if (t >= 1) { liquidMap.setAttribute("scale", 0); liquidOff(); return; }
+    // damped wobble: big liquid distortion that settles into still glass
+    liquidMap.setAttribute("scale", (from * Math.exp(-4.2 * t) * Math.cos(t * 9)).toFixed(2));
+    liquidRaf = requestAnimationFrame(step);
+  };
+  liquidRaf = requestAnimationFrame(step);
+}
+if (reduceMotion) liquidOff();
+else {
+  ripple(150, 2600, 350);
+  let lastRipple = 0;
+  if (finePointer) E.script.addEventListener("pointerenter", () => {
+    const now = performance.now();
+    if (now - lastRipple > 1400 && E.glass.style.visibility !== "hidden" && introDone) { lastRipple = now; ripple(28, 1100); }
+  });
+}
 
 /* Reveal on enter + start search demo */
 const io = new IntersectionObserver((entries) => entries.forEach((en) => {
@@ -559,4 +646,4 @@ $$(".reveal, .pcard").forEach((el) => io.observe(el));
 
 /* Init */
 $("#year").textContent = new Date().getFullYear();
-renderGrid(); renderBag(); onScroll();
+renderGrid(); renderBag();

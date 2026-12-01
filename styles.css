@@ -153,8 +153,7 @@ body.is-intro .header { transform: translateY(-110%); }
 .sky { --b: 0; --c: 0; position: relative; height: 230vh; background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 55%, var(--sky-low) 100%); }
 .sky__stick { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .sky__parallax { position: absolute; inset: 0; transform: translateY(calc(var(--b) * -10vh)) scale(calc(1 + var(--b) * .12)); }
-.clouds--far { transform: translate(calc(var(--mx) * -18px), calc(var(--my) * -12px)); transition: transform .8s var(--ease); }
-.clouds--near { transform: translate(calc(var(--mx) * -46px), calc(var(--my) * -26px)); transition: transform .8s var(--ease); }
+.clouds--far, .clouds--near { will-change: transform; }
 .sky__spot {
   display: none; position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(420px circle at calc(50% + var(--mx) * 50%) calc(50% + var(--my) * 50%), rgba(255, 246, 236, .55), transparent 70%);
@@ -170,8 +169,7 @@ body.is-intro .header { transform: translateY(-110%); }
 }
 .script__tilt {
   perspective: 1100px; transform-style: preserve-3d;
-  transform: perspective(1100px) rotateX(calc(var(--my) * -9deg + var(--b) * 34deg)) rotateY(calc(var(--mx) * 13deg));
-  transition: transform .5s var(--ease);
+  will-change: transform;
 }
 .script__intro { transform-style: preserve-3d; }
 .script__intro { position: relative; }
@@ -248,7 +246,7 @@ body.is-intro .scroll-cue, body.is-intro .sky__copy, body.is-intro .sky__model {
   transform: translateY(calc((1 - var(--b)) * 115%)) rotate(calc((1 - var(--b)) * 6deg));
   transform-origin: 50% 100%;
 }
-.sky__model img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; transform: scale(calc(1.15 - var(--c) * .1)) translate(calc(var(--tx, 0) * -10px), calc(var(--ty, 0) * -10px)); transition: transform .4s var(--ease); }
+.sky__model img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; transform: scale(1.15); }
 .sky__model figcaption {
   position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 9px 18px; border-radius: 999px;
   background: rgba(255,255,255,.85); backdrop-filter: blur(8px); white-space: nowrap;
@@ -285,7 +283,7 @@ body.is-intro .scroll-cue, body.is-intro .sky__copy, body.is-intro .sky__model {
   box-shadow: 0 60px 100px -50px rgba(101, 8, 8, .45);
   transform-origin: 50% 0;
   transform: perspective(1400px) rotateX(calc((1 - var(--e)) * 30deg + var(--by, 0) * 3deg)) rotateY(calc(var(--bx, 0) * 4deg)) translateY(calc((1 - var(--e)) * 60px)) scale(calc(.84 + var(--e) * .16));
-  opacity: calc(.2 + var(--e) * .8); transition: transform .3s ease-out;
+  opacity: calc(.2 + var(--e) * .8);
 }
 .board__chrome { display: flex; align-items: center; gap: 7px; padding: 14px 18px; border-bottom: 1px solid var(--line); background: #fff; }
 .board__chrome i { width: 11px; height: 11px; border-radius: 50%; background: #ead9d3; }
@@ -303,7 +301,7 @@ body.is-intro .scroll-cue, body.is-intro .sky__copy, body.is-intro .sky__model {
 @keyframes subIn { from { opacity: 0; transform: translateX(-10px); } }
 .board__go { margin-top: 18px; align-self: flex-start; }
 .board__stage { position: relative; display: grid; place-items: center; overflow: hidden; background: radial-gradient(60% 70% at 50% 60%, #fff, var(--sky-low)); }
-.fan { position: relative; width: min(100%, 540px); height: 390px; transform: translate(calc(var(--bx, 0) * 14px), calc(var(--by, 0) * 10px)); transition: transform .4s ease-out; }
+.fan { position: relative; width: min(100%, 540px); height: 390px; will-change: transform; }
 .fan__card {
   position: absolute; left: 50%; top: 50%; width: 214px; aspect-ratio: 4/5; margin: -134px 0 0 -107px;
   border-radius: 16px; overflow: hidden; background: #fff; border: 5px solid #fff; box-shadow: 0 24px 40px -18px rgba(60, 10, 10, .45);
@@ -333,8 +331,6 @@ body.is-intro .scroll-cue, body.is-intro .sky__copy, body.is-intro .sky__model {
 .giant__line {
   display: block; font-family: var(--display); text-transform: uppercase; color: #fff4ea;
   font-size: clamp(76px, 17vw, 300px); line-height: .9; text-shadow: 0 30px 60px rgba(0,0,0,.25);
-  transform: translateX(calc(var(--mx) * var(--dir, 1) * 3vw + (var(--g, .5) - .5) * var(--dir, 1) * 10vw));
-  transition: transform .6s var(--ease);
 }
 .giant__line:nth-child(2) { --dir: -1; color: var(--gold-soft); }
 .giant__line:nth-child(3) { font-family: var(--script); text-transform: none; font-size: clamp(90px, 20vw, 340px); line-height: 1.1; color: #fff; }
@@ -686,7 +682,7 @@ body.is-intro .chat { opacity: 0; pointer-events: none; }
   .pcard__add span { display: none; }
   .chip { top: 8px; padding: 5px 9px; font-size: 10px; }
   .chip--tag { left: 8px; }
-  .chip--sale { left: 8px; bottom: 8px; }
+  .chip--sale { left: 8px; top: auto; bottom: 8px; }
   .pcard__wish { top: 6px; right: 6px; width: 34px; height: 34px; }
   .pcard__meta { flex-direction: column; gap: 4px; padding-top: 12px; }
   .pcard__name { font-size: 14px; }
@@ -729,3 +725,6 @@ html.lenis, html.lenis body { height: auto; }
 .sky__parallax, .sky__copy, .sky__model, .board, .giant__line, .scroll-cue { will-change: transform; }
 .giant__line { text-shadow: none; }
 @media (hover: none) { .clouds--dusk { display: none; } .ticker__track { will-change: transform; } }
+
+/* the scroll engine writes transforms inline; keep the glass crisp */
+.script__glass text { paint-order: stroke; }
