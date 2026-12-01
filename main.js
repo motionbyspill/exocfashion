@@ -1,5 +1,6 @@
 /* =====================================================================
-   Exoc Fashion — intro, mouse interaction, menu, shop
+   Exoc Fashion — shared chrome, page transitions, intro, shop, search
+   Pages: index.html (home), shop.html (?dept=&sub=), search.html (?q=)
    ===================================================================== */
 
 /* ---------- Data ----------------------------------------------------
@@ -7,16 +8,20 @@
 const CATEGORIES = [
   { id: "millinery", name: "Millinery Suppliers", short: "Millinery", count: "5 products",
     subs: ["Fabrics & Materials", "Exclusive Materials", "Feathers & Trimmings", "Fascinators & Hats", "Tools & Accessories"],
-    imgs: ["cat-millinery", "abaca-fabric", "rooster-feathers", "horsehair-crin"] },
+    imgs: ["cat-millinery", "abaca-fabric", "rooster-feathers", "horsehair-crin"],
+    lede: "Fabrics, crin, feathers and trimmings for milliners, plus ready-to-wear fascinators and hats." },
   { id: "beauty", name: "Beauty & Personal Care", short: "Beauty", count: "20 products",
     subs: ["Hair & Wigs", "Makeup & Tools", "Skincare", "Luxury Beauty", "Fragrance"],
-    imgs: ["cat-beauty", "closure-4x4", "tape-ins", "body-wave-closure"] },
+    imgs: ["cat-beauty", "closure-4x4", "tape-ins", "body-wave-closure"],
+    lede: "Closures, extensions and wigs, with makeup, skincare and fragrance to finish the look." },
   { id: "apparel", name: "Apparel & Accessories", short: "Apparel",
     subs: ["Women's Wear", "Men's Wear", "Ethnic Wear", "Jewelry & Accessories", "Luxury & Designer"],
-    imgs: ["faux-fur-jacket", "puffer-jacket"] },
+    imgs: ["faux-fur-jacket", "puffer-jacket"],
+    lede: "Occasion-ready coats, jackets and accessories." },
   { id: "footwear", name: "Footwear & Bags", short: "Footwear",
     subs: ["Women's Shoes", "Men's Shoes", "Handbags", "Luxury Footwear & Bags"],
-    tiles: ["Shoes", "Handbags", "Luxury"] },
+    tiles: ["Shoes", "Handbags", "Luxury"],
+    lede: "Shoes and handbags to match every outfit." },
 ];
 
 const PRODUCTS = [
@@ -47,27 +52,86 @@ const img = (n) => `images/${n}.jpg`;
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const off = (p) => (p.was ? Math.round((1 - p.price / p.was) * 100) : 0);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
 const isWide = () => innerWidth > 1080;
 const html = document.documentElement;
+const PAGE = document.body.dataset.page || "home";
+const later = (fn, ms) => setTimeout(fn, ms);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const store = {
+  get(k) { try { return sessionStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { sessionStorage.setItem(k, v); } catch {} },
+  del(k) { try { sessionStorage.removeItem(k); } catch {} },
+};
+/** Link to a department / sub-category page. */
+const shopUrl = (dept, sub) => "shop.html" + (dept ? `?dept=${dept}` + (sub ? `&sub=${encodeURIComponent(sub)}` : "") : "");
+const link = (dept, sub, label, attrs = "") => `<a href="${shopUrl(dept, sub)}" data-title="${esc(sub || CATEGORIES.find((c) => c.id === dept)?.name || "Shop")}" ${attrs}>${esc(label)}</a>`;
+
+/* =====================================================================
+   0. Mount the shared chrome (header, menu, transition, bag, footer)
+   ===================================================================== */
+document.body.insertAdjacentHTML("afterbegin", window.EXOC_CHROME.top);
+document.body.insertAdjacentHTML("beforeend", window.EXOC_CHROME.bottom);
+$$("[data-page-link]").forEach((a) => a.classList.toggle("is-current", a.dataset.pageLink === PAGE));
 
 /* Smooth inertia scrolling on desktop (native scrolling stays on touch devices) */
 const lenis = window.Lenis && finePointer && !reduceMotion ? new window.Lenis({ lerp: 0.09, wheelMultiplier: 1, smoothWheel: true }) : null;
-if (lenis) { lenis.stop(); (function raf(t) { lenis.raf(t); requestAnimationFrame(raf); })(performance.now()); }
+if (lenis) (function raf(t) { lenis.raf(t); requestAnimationFrame(raf); })(performance.now());
 function setLock(on) {
   html.classList.toggle("is-locked", on);
   if (lenis) on ? lenis.stop() : lenis.start();
 }
 
 /* =====================================================================
-   1. Cinematic intro
+   1. Page transitions between pages (cover → navigate → reveal)
    ===================================================================== */
-if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-scrollTo(0, 0);
-let introDone = false;
+const ptx = $(".ptx"), ptxTitle = $(".ptx__title");
+const PTX_KEY = "exoc-ptx";
+let ptxBusy = false;
+// arriving from another page: start covered, then lift the panel
+(() => {
+  const t = store.get(PTX_KEY);
+  if (!t || reduceMotion) return;
+  store.del(PTX_KEY);
+  ptx.style.transition = "none"; ptxTitle.textContent = t; ptx.dataset.phase = "hold";
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    ptx.style.transition = "";
+    later(() => (ptx.dataset.phase = "reveal"), 220);
+    later(() => (ptx.dataset.phase = "idle"), 1100);
+  }));
+})();
+addEventListener("pageshow", (e) => { if (e.persisted) { ptx.dataset.phase = "idle"; ptxBusy = false; closeMenu(true); } });
+
+function navigate(url, title, row) {
+  const target = new URL(url, location.href);
+  if (target.pathname === location.pathname && target.search === location.search) { closeMenu(); return; }
+  if (reduceMotion) { location.href = target.href; return; }
+  if (ptxBusy) return;
+  ptxBusy = true;
+  const fromMenu = menuOpen;
+  if (fromMenu) { menu.dataset.picking = "true"; row?.classList.add("is-picked"); }
+  ptxTitle.textContent = title || "Exoc";
+  later(() => (ptx.dataset.phase = "cover"), fromMenu ? 240 : 0);
+  later(() => { store.set(PTX_KEY, ptxTitle.textContent); location.href = target.href; }, fromMenu ? 960 : 720);
+}
+// every internal page link plays the transition
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[href]");
+  if (!a || a.target || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+  const href = a.getAttribute("href");
+  if (!/^(index|shop|search)\.html/.test(href)) return;
+  e.preventDefault();
+  navigate(href, a.dataset.title || a.textContent.trim(), a.closest(".mrow"));
+});
+
+/* =====================================================================
+   2. Cinematic intro (home page, once per visit)
+   ===================================================================== */
+let introDone = PAGE !== "home";
 function finishIntro() {
-  if (introDone) return;
+  if (introDone && !document.body.classList.contains("is-intro")) return;
   introDone = true;
   document.body.classList.remove("is-intro");
   setLock(false);
@@ -75,30 +139,36 @@ function finishIntro() {
   removeEventListener("touchmove", finishIntro);
   removeEventListener("keydown", finishIntro);
 }
-if (reduceMotion) finishIntro();
-else {
-  setTimeout(finishIntro, 4200);
-  $(".intro__skip").addEventListener("click", finishIntro);
-  // trying to scroll or pressing a key skips straight in
-  setTimeout(() => {
-    addEventListener("wheel", finishIntro, { passive: true });
-    addEventListener("touchmove", finishIntro, { passive: true });
-    addEventListener("keydown", finishIntro);
-  }, 600);
+if (PAGE === "home") {
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  scrollTo(0, 0);
+  if (reduceMotion || store.get("exoc-intro")) finishIntro();
+  else {
+    store.set("exoc-intro", "1");
+    if (lenis) lenis.stop();
+    setTimeout(finishIntro, 4200);
+    $(".intro__skip").addEventListener("click", finishIntro);
+    setTimeout(() => {
+      addEventListener("wheel", finishIntro, { passive: true });
+      addEventListener("touchmove", finishIntro, { passive: true });
+      addEventListener("keydown", finishIntro);
+    }, 600);
+  }
 }
 
 /* =====================================================================
-   2. Static renders: ticker, footer, reviews, filters
+   3. Shared renders: ticker, footer, reviews
    ===================================================================== */
 const allSubs = CATEGORIES.flatMap((c) => c.subs.map((s) => ({ s, c })));
-$(".ticker__track").innerHTML = [...allSubs, ...allSubs]
-  .map(({ s, c }) => `<a href="#shop" data-go="${c.id}" data-sub="${s}" tabindex="-1">${s}</a><i aria-hidden="true">✦</i>`).join("");
+const tickerTrack = $(".ticker__track");
+if (tickerTrack) tickerTrack.innerHTML = [...allSubs, ...allSubs].map(({ s, c }) => link(c.id, s, s, 'tabindex="-1"') + `<i aria-hidden="true">✦</i>`).join("");
 
 $(".footer__cols").innerHTML =
-  CATEGORIES.map((c) => `<div><h4>${c.short}</h4>${c.subs.slice(0, 4).map((s) => `<a href="#shop" data-go="${c.id}" data-sub="${s}">${s}</a>`).join("")}</div>`).join("").replace(/<div><h4>Footwear[\s\S]*?<\/div>/, "") +
+  CATEGORIES.slice(0, 3).map((c) => `<div><h4>${c.short}</h4>${c.subs.slice(0, 4).map((s) => link(c.id, s, s)).join("")}</div>`).join("") +
   `<div><h4>Help</h4><a href="#">Shipping &amp; delivery</a><a href="#">Returns</a><a href="#">Track my order</a><a href="tel:+447532711712">Contact us</a></div>`;
 
-$(".reviews__grid").innerHTML = REVIEWS.map((r) => `
+const reviewsGrid = $(".reviews__grid");
+if (reviewsGrid) reviewsGrid.innerHTML = REVIEWS.map((r) => `
   <figure class="rcard" data-tilt>
     <span class="rcard__mark" aria-hidden="true">“</span>
     <blockquote>${r.text}</blockquote>
@@ -106,7 +176,7 @@ $(".reviews__grid").innerHTML = REVIEWS.map((r) => `
   </figure>`).join("");
 
 /* =====================================================================
-   3. Products: rail + filterable grid
+   4. Products (shop page)
    ===================================================================== */
 const heart = `<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
 const wished = new Set();
@@ -125,44 +195,74 @@ const card = (p, i) => `
     </div>
   </article>`;
 
-$("[data-list='new']").innerHTML = PRODUCTS.filter((p) => p.tag).map(card).join("");
+const railList = $("[data-list='new']");
+if (railList) railList.innerHTML = PRODUCTS.filter((p) => p.tag).map(card).join("");
 
 let filter = { dept: "all", sub: null };
+const gridEl = $("[data-list='all']");
 function renderFilters() {
   const n = (id) => PRODUCTS.filter((p) => id === "all" || p.dept === id).length;
   $(".filters").innerHTML = [{ id: "all", short: "All" }, ...CATEGORIES].map((c) =>
     `<button class="filter${filter.dept === c.id ? " is-active" : ""}" role="tab" aria-selected="${filter.dept === c.id}" data-filter="${c.id}">${c.short}<span>${n(c.id)}</span></button>`).join("");
+}
+/** Page hero, breadcrumb and title follow the department / sub-category. */
+function renderShopHero() {
+  const c = CATEGORIES.find((x) => x.id === filter.dept);
+  const title = $(".phero__title"), here = $(".crumbs__here"), subs = $(".phero__subs");
+  if (!c) {
+    title.innerHTML = "Shop <em>Exoc</em>";
+    here.innerHTML = "";
+    $(".phero__lede").textContent = "Fascinators, millinery supplies, hair, beauty and fashion. Free UK delivery on everything.";
+    subs.innerHTML = CATEGORIES.map((x) => link(x.id, null, x.name, 'class="subchip"')).join("");
+    document.title = "Shop — Exoc Fashion";
+  } else {
+    const words = (filter.sub || c.name).split(" "), last = words.pop();
+    title.innerHTML = `${esc(words.join(" "))} <em>${esc(last)}</em>`;
+    here.innerHTML = `<span aria-hidden="true">/</span>` + (filter.sub ? link(c.id, null, c.short) + `<span aria-hidden="true">/</span><span>${esc(filter.sub)}</span>` : `<span>${esc(c.short)}</span>`);
+    $(".phero__lede").textContent = c.lede;
+    subs.innerHTML = link(c.id, null, `All ${c.short}`, `class="subchip${filter.sub ? "" : " is-active"}"`) +
+      c.subs.map((s) => link(c.id, s, s, `class="subchip${filter.sub === s ? " is-active" : ""}"`)).join("");
+    document.title = `${filter.sub || c.name} — Exoc Fashion`;
+  }
+  $$("[data-all-only]").forEach((el) => (el.hidden = !!c));
+  const shopHead = $(".shop .sec-head > div:first-child");
+  if (shopHead) shopHead.hidden = !!c;
 }
 function renderGrid() {
   let list = PRODUCTS.filter((p) => filter.dept === "all" || p.dept === filter.dept);
   let note = "";
   if (filter.sub) {
     const bySub = list.filter((p) => p.cat === filter.sub);
-    if (bySub.length) { list = bySub; note = `Showing ${filter.sub}`; }
+    if (bySub.length) { list = bySub; note = `${bySub.length} ${bySub.length === 1 ? "piece" : "pieces"} in ${filter.sub}`; }
     else if (list.length) note = `${filter.sub} is coming soon. Here's the rest of ${CATEGORIES.find((c) => c.id === filter.dept).name}.`;
   }
   $(".shop__note").textContent = note;
-  const grid = $("[data-list='all']");
-  grid.innerHTML = list.length ? list.map(card).join("") : `
+  gridEl.innerHTML = list.length ? list.map(card).join("") : `
     <div class="empty"><h3>New ${CATEGORIES.find((c) => c.id === filter.dept)?.name || "pieces"} dropping soon</h3>
     <p>Message us and we'll let you know the moment they land.</p>
     <a class="btn btn--dark" href="https://wa.me/447532711712" target="_blank" rel="noopener" data-magnetic>Ask on WhatsApp</a></div>`;
-  $$(".pcard", grid).forEach((el) => io.observe(el));
+  $$(".pcard", gridEl).forEach((el) => io.observe(el));
   renderFilters();
 }
-$(".filters").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-filter]"); if (!b) return;
-  filter = { dept: b.dataset.filter, sub: null }; renderGrid();
-});
+if (gridEl) {
+  const q = new URLSearchParams(location.search);
+  const dept = q.get("dept");
+  if (CATEGORIES.some((c) => c.id === dept)) filter = { dept, sub: q.get("sub") };
+  renderShopHero();
+  $(".filters").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-filter]"); if (!b) return;
+    filter = { dept: b.dataset.filter, sub: null };
+    history.replaceState(null, "", shopUrl(filter.dept === "all" ? null : filter.dept));
+    renderShopHero(); renderGrid();
+  });
+}
 
 /* =====================================================================
-   4. Category board (tabs auto-cycle)
+   5. Category board (shop page, tabs auto-cycle)
    ===================================================================== */
 const TAB_MS = 4200;
 let tabIndex = 0, tabTimer = null, boardVisible = false;
 const tabsEl = $(".tabs");
-tabsEl.style.setProperty("--tab-ms", TAB_MS + "ms");
-tabsEl.innerHTML = CATEGORIES.map((c, i) => `<button class="tab" role="tab" data-tab="${i}">${c.name}<span class="tab__bar"></span></button>`).join("");
 function fanLayout(n) {
   return Array.from({ length: n }, (_, i) => {
     const t = n === 1 ? 0 : i / (n - 1) - 0.5;
@@ -170,32 +270,39 @@ function fanLayout(n) {
   });
 }
 function showTab(i) {
+  if (!tabsEl) return;
   tabIndex = (i + CATEGORIES.length) % CATEGORIES.length;
   const c = CATEGORIES[tabIndex];
   $$(".tab").forEach((t, j) => { t.classList.toggle("is-active", j === tabIndex); t.setAttribute("aria-selected", j === tabIndex); });
   const bar = $(".tab.is-active .tab__bar"); bar.style.animation = "none"; void bar.offsetWidth; bar.style.animation = "";
   $(".board__side-title").textContent = c.name;
-  $(".board__subs").innerHTML = c.subs.map((s, k) => `<li><a href="#shop" style="--i:${k}" data-go="${c.id}" data-sub="${s}">${s}</a></li>`).join("");
+  $(".board__subs").innerHTML = c.subs.map((s, k) => `<li>${link(c.id, s, s, `style="--i:${k}"`)}</li>`).join("");
   $(".board__count").textContent = c.count || "";
-  $(".board__go").dataset.go = c.id;
+  $(".board__go").dataset.dept = c.id;
   const items = c.imgs ? c.imgs.map((n) => `<img src="${img(n)}" alt="" loading="lazy" decoding="async" draggable="false">`) : c.tiles;
   const pos = fanLayout(items.length);
   $(".fan").innerHTML = items.map((h, k) => `<div class="fan__card${c.imgs ? "" : " fan__card--tile"}" style="--i:${k};--x:${pos[k].x}px;--y:${pos[k].y}px;--r:${pos[k].r}deg">${h}</div>`).join("");
 }
 function startTabs() { clearInterval(tabTimer); if (!reduceMotion) tabTimer = setInterval(() => boardVisible && showTab(tabIndex + 1), TAB_MS); }
-tabsEl.addEventListener("click", (e) => { const t = e.target.closest("[data-tab]"); if (t) { showTab(+t.dataset.tab); startTabs(); } });
-$(".board").addEventListener("mouseenter", () => { clearInterval(tabTimer); tabsEl.classList.add("is-paused"); });
-$(".board").addEventListener("mouseleave", () => { tabsEl.classList.remove("is-paused"); showTab(tabIndex); startTabs(); });
-showTab(0); startTabs();
+if (tabsEl) {
+  tabsEl.style.setProperty("--tab-ms", TAB_MS + "ms");
+  tabsEl.innerHTML = CATEGORIES.map((c, i) => `<button class="tab" role="tab" data-tab="${i}">${c.name}<span class="tab__bar"></span></button>`).join("");
+  tabsEl.addEventListener("click", (e) => { const t = e.target.closest("[data-tab]"); if (t) { showTab(+t.dataset.tab); startTabs(); } });
+  $(".board").addEventListener("mouseenter", () => { clearInterval(tabTimer); tabsEl.classList.add("is-paused"); });
+  $(".board").addEventListener("mouseleave", () => { tabsEl.classList.remove("is-paused"); showTab(tabIndex); startTabs(); });
+  $(".board__go").addEventListener("click", (e) => { const c = CATEGORIES.find((x) => x.id === e.currentTarget.dataset.dept); navigate(shopUrl(c.id), c.name); });
+  showTab(0); startTabs();
+}
 
 /* =====================================================================
-   5. Sidebar menu (circle wipe) + page transition
+   6. Sidebar menu (circle wipe) — every department is its own page
    ===================================================================== */
-const menu = $("#menu"), menuBtn = $(".menu-btn"), ptx = $(".ptx");
+const menu = $("#menu"), menuBtn = $(".menu-btn");
 let menuOpen = false, activeDept = 0, closeTimer;
+const here = new URLSearchParams(location.search).get("dept");
 
 $(".menu__rows").innerHTML = CATEGORIES.map((c, i) => `
-  <li class="mrow" data-i="${i}">
+  <li class="mrow${PAGE === "shop" && here === c.id ? " is-here" : ""}" data-i="${i}">
     <div class="m-mask"><div class="m-rise" style="--d:${(0.36 + i * 0.07).toFixed(2)}s">
       <button class="mrow__btn" aria-expanded="false">
         <span class="mrow__num">0${i + 1}</span>
@@ -204,7 +311,7 @@ $(".menu__rows").innerHTML = CATEGORIES.map((c, i) => `
         <span class="mrow__arrow" aria-hidden="true">→</span>
       </button>
     </div></div>
-    <div class="mrow__subs"><div>${c.subs.map((s) => `<a href="#shop" data-go="${c.id}" data-sub="${s}">${s}</a>`).join("")}<a href="#shop" data-go="${c.id}">Shop all ${c.short} →</a></div></div>
+    <div class="mrow__subs"><div>${c.subs.map((s) => link(c.id, s, s)).join("")}${link(c.id, null, `Shop all ${c.short} →`)}</div></div>
     <span class="m-line" style="--d:${(0.4 + i * 0.07).toFixed(2)}s"></span>
   </li>`).join("");
 
@@ -216,7 +323,7 @@ function setDept(i) {
   if (c.imgs) { fig.classList.remove("is-tile"); fig.innerHTML = `<img src="${img(c.imgs[0])}" alt="">`; }
   else { fig.classList.add("is-tile"); fig.dataset.tile = c.tiles[0]; fig.innerHTML = ""; }
   $(".menu__panel-title").textContent = c.name;
-  $(".menu__subs").innerHTML = c.subs.map((s, k) => `<li><a href="#shop" style="--i:${k}" data-go="${c.id}" data-sub="${s}">${s}</a></li>`).join("");
+  $(".menu__subs").innerHTML = c.subs.map((s, k) => `<li>${link(c.id, s, s, `style="--i:${k}"`)}</li>`).join("");
 }
 function openMenu(fromEl = menuBtn) {
   const r = fromEl.getBoundingClientRect();
@@ -226,7 +333,7 @@ function openMenu(fromEl = menuBtn) {
   menu.inert = false; menu.setAttribute("aria-hidden", "false"); menu.dataset.open = "true"; menu.dataset.picking = "false";
   menuBtn.setAttribute("aria-expanded", "true");
   setLock(true); menuOpen = true;
-  if (isWide()) setDept(activeDept);
+  if (isWide()) setDept(here ? Math.max(0, CATEGORIES.findIndex((c) => c.id === here)) : activeDept);
   setTimeout(() => $(".menu__close").focus({ preventScroll: true }), 400);
 }
 function closeMenu(instant = false) {
@@ -241,65 +348,31 @@ function closeMenu(instant = false) {
 menuBtn.addEventListener("click", () => (menuOpen ? closeMenu() : openMenu()));
 $$("[data-open-menu]").forEach((b) => b.addEventListener("click", () => openMenu(b)));
 $("[data-close-menu]").addEventListener("click", () => closeMenu());
-
 $(".menu__rows").addEventListener("pointerover", (e) => { const r = e.target.closest(".mrow"); if (r && isWide()) setDept(+r.dataset.i); });
 $(".menu__rows").addEventListener("focusin", (e) => { const r = e.target.closest(".mrow"); if (r && isWide()) setDept(+r.dataset.i); });
 $(".menu__rows").addEventListener("click", (e) => {
   const btn = e.target.closest(".mrow__btn"); if (!btn) return;
   const row = btn.closest(".mrow"), c = CATEGORIES[+row.dataset.i];
-  if (isWide()) return go(c.id, null, row);
+  if (isWide()) return navigate(shopUrl(c.id), c.name, row);
   const open = !row.classList.contains("is-open");
   $$(".mrow").forEach((r) => { r.classList.remove("is-open"); $(".mrow__btn", r).setAttribute("aria-expanded", "false"); });
   row.classList.toggle("is-open", open); btn.setAttribute("aria-expanded", open);
 });
-
-const later = (fn, ms) => setTimeout(fn, ms);
-let ptxBusy = false;
-/** Instant scroll (ignores CSS smooth scrolling) — used behind the transition panel. */
-function jumpTo(sel) {
-  const y = $(sel).getBoundingClientRect().top + scrollY - 70;
-  if (lenis) { lenis.start(); lenis.scrollTo(y, { immediate: true, force: true }); return; }
-  html.style.scrollBehavior = "auto";
-  scrollTo(0, y);
-  requestAnimationFrame(() => (html.style.scrollBehavior = ""));
-}
+$("[data-menu-search]").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || !e.target.value.trim()) return;
+  navigate("search.html?q=" + encodeURIComponent(e.target.value.trim()), "Search");
+});
 // in-page anchor links glide with Lenis
 document.addEventListener("click", (e) => {
   const a = e.target.closest('a[href^="#"]');
-  if (!a || !lenis || a.dataset.go !== undefined || a.closest("[data-go]")) return;
+  if (!a || !lenis) return;
   const t = a.getAttribute("href") === "#top" ? 0 : $(a.getAttribute("href"));
   if (t === null) return;
   e.preventDefault(); lenis.scrollTo(t, { offset: -70, duration: 1.4 });
 });
-/** Cinematic jump to the shop, filtered to a department / sub-category. */
-function go(deptId, sub, row) {
-  if (ptxBusy) return;
-  const c = CATEGORIES.find((x) => x.id === deptId);
-  const apply = () => { filter = { dept: deptId, sub }; renderGrid(); jumpTo("#shop"); };
-  if (reduceMotion) { closeMenu(true); apply(); return; }
-  ptxBusy = true;
-  if (menuOpen) {
-    menu.dataset.picking = "true";
-    (row || $(`.mrow[data-i="${CATEGORIES.indexOf(c)}"]`))?.classList.add("is-picked");
-  }
-  $(".ptx__title").textContent = sub || c.name;
-  later(() => (ptx.dataset.phase = "cover"), menuOpen ? 260 : 0);
-  later(() => { closeMenu(true); apply(); ptx.dataset.phase = "hold"; }, menuOpen ? 1000 : 750);
-  later(() => (ptx.dataset.phase = "reveal"), menuOpen ? 1650 : 1400);
-  later(() => { ptx.dataset.phase = "idle"; ptxBusy = false; }, menuOpen ? 2500 : 2250);
-}
-document.addEventListener("click", (e) => {
-  const a = e.target.closest("[data-go]"); if (!a) return;
-  e.preventDefault(); go(a.dataset.go, a.dataset.sub || null);
-});
-$("[data-menu-search]").addEventListener("keydown", (e) => {
-  if (e.key !== "Enter") return;
-  stopDemo(); qInput.value = e.target.value; runSearch(qInput.value.trim()); closeMenu(true);
-  jumpTo("#search");
-});
 
 /* =====================================================================
-   6. Search (self-typing demo + live results)
+   7. Search page (self-typing demo + live results)
    ===================================================================== */
 const qInput = $("#q"), box = $(".search__box"), caret = $(".caret");
 const STOP = new Set(["a", "an", "the", "for", "of", "to", "and", "with", "my", "in", "on"]);
@@ -316,46 +389,48 @@ function runSearch(q) {
   const scored = INDEX.map((it) => {
     const hay = `${it.name} ${it.cat} ${it.tags}`.toLowerCase();
     return { it, score: words.reduce((s, w) => s + (hay.includes(w) ? (w.length > 3 ? 2 : 1) : 0), 0) + (it.kind === "cat" ? 0.5 : 0) };
-  }).filter((r) => r.score >= 2).sort((a, b) => b.score - a.score).slice(0, 4);
-  hint.innerHTML = scored.length ? `Find <b>“${q.replace(/</g, "&lt;")}”</b>` : `No exact match. Try <b>fascinator</b>, <b>feathers</b> or <b>closure</b>.`;
+  }).filter((r) => r.score >= 2).sort((a, b) => b.score - a.score).slice(0, 6);
+  hint.innerHTML = scored.length ? `Find <b>“${esc(q)}”</b>` : `No exact match. Try <b>fascinator</b>, <b>feathers</b> or <b>closure</b>.`;
   list.innerHTML = scored.map(({ it }, i) => `
-    <li><a class="result" href="#shop" style="--i:${i}" data-go="${it.dept}" ${it.kind === "cat" ? `data-sub="${it.name}"` : ""}>
+    <li><a class="result" href="${shopUrl(it.dept, it.kind === "cat" ? it.name : it.cat)}" data-title="${esc(it.kind === "cat" ? it.name : it.cat)}" style="--i:${i}">
       <span class="result__img">${it.img ? `<img src="${img(it.img)}" alt="">` : ""}</span>
-      <span><span class="result__name">${it.name}</span><br><span class="result__cat">${it.kind === "cat" ? "Collection · " + it.cat : it.cat}</span></span>
+      <span><span class="result__name">${esc(it.name)}</span><br><span class="result__cat">${it.kind === "cat" ? "Collection · " + it.cat : it.cat}</span></span>
       <span class="result__price">${it.kind === "product" ? gbp(it.price) : "Shop →"}</span>
     </a></li>`).join("");
 }
-const ctx = document.createElement("canvas").getContext("2d");
-function placeCaret() { const cs = getComputedStyle(qInput); ctx.font = `${cs.fontSize} ${cs.fontFamily}`; caret.style.left = qInput.offsetLeft + ctx.measureText(qInput.value).width + 2 + "px"; }
-let demoOn = false, demoStop = false, searchVisible = false;
-new IntersectionObserver(([en]) => (searchVisible = en.isIntersecting)).observe(box);
-const whenVisible = async () => { while (!searchVisible && !demoStop) await wait(400); };
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let demoStop = false;
+function stopDemo() { demoStop = true; box?.classList.remove("is-auto"); }
 async function typingDemo() {
-  if (demoOn || demoStop || reduceMotion) return;
-  demoOn = true; box.classList.add("is-auto");
+  if (demoStop || reduceMotion) return;
+  const ctx = document.createElement("canvas").getContext("2d");
+  const placeCaret = () => { const cs = getComputedStyle(qInput); ctx.font = `${cs.fontSize} ${cs.fontFamily}`; caret.style.left = qInput.offsetLeft + ctx.measureText(qInput.value).width + 2 + "px"; };
+  box.classList.add("is-auto");
   for (let k = 0; !demoStop; k = (k + 1) % SEARCH_DEMO.length) {
     const text = SEARCH_DEMO[k];
-    await whenVisible();
     for (let i = 1; i <= text.length && !demoStop; i++) { qInput.value = text.slice(0, i); placeCaret(); if (i % 3 === 0 || i === text.length) runSearch(qInput.value); await wait(55 + Math.random() * 60); }
     await wait(2600);
     for (let i = text.length; i >= 0 && !demoStop; i--) { qInput.value = text.slice(0, i); placeCaret(); await wait(18); }
     if (!demoStop) { runSearch(""); await wait(400); }
   }
-  box.classList.remove("is-auto"); demoOn = false;
+  box.classList.remove("is-auto");
 }
-function stopDemo() { demoStop = true; box.classList.remove("is-auto"); }
-qInput.addEventListener("focus", () => { if (!demoStop) { stopDemo(); qInput.value = ""; runSearch(""); } });
-qInput.addEventListener("input", () => runSearch(qInput.value.trim()));
+if (qInput) {
+  const initial = new URLSearchParams(location.search).get("q");
+  qInput.addEventListener("focus", () => { if (!demoStop) { stopDemo(); qInput.value = ""; runSearch(""); } });
+  qInput.addEventListener("input", () => runSearch(qInput.value.trim()));
+  if (initial) { demoStop = true; qInput.value = initial; runSearch(initial); }
+  else later(typingDemo, 900);
+}
 
 /* =====================================================================
-   7. Bag + wishlist
+   8. Bag + wishlist + newsletter (every page)
    ===================================================================== */
 const KEY = "exoc-bag";
 let bag = [];
 try { bag = JSON.parse(localStorage.getItem(KEY)) || []; } catch { bag = []; }
 bag = bag.filter((l) => PRODUCTS.some((p) => p.id === l.id));
 const findP = (id) => PRODUCTS.find((p) => p.id === id);
+const findLine = (id) => bag.find((x) => x.id === id);
 const bagEl = $(".bag"), overlay = $(".overlay");
 function renderBag() {
   const count = bag.reduce((n, l) => n + l.qty, 0);
@@ -381,7 +456,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   const d = b.dataset;
   if (d.add) {
-    const l = bag.find((x) => x.id === d.add); l ? l.qty++ : bag.push({ id: d.add, qty: 1 });
+    const l = findLine(d.add); l ? l.qty++ : bag.push({ id: d.add, qty: 1 });
     renderBag(); toast(`${findP(d.add).name} added to bag`);
     const c = $(".bag-count"); c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump"); setTimeout(() => c.classList.remove("bump"), 350);
   }
@@ -395,7 +470,6 @@ document.addEventListener("click", (e) => {
   if (d.remove) { bag = bag.filter((x) => x.id !== d.remove); renderBag(); }
   if (d.rail) $(".rail").scrollBy({ left: +d.rail * 360, behavior: "smooth" });
 });
-const findLine = (id) => bag.find((x) => x.id === id);
 
 $(".news").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -406,7 +480,7 @@ $(".news").addEventListener("submit", (e) => {
 });
 
 /* =====================================================================
-   8. Mouse: global parallax, cursor, magnetic, tilt, drag rail
+   9. Mouse: cursor, magnetic, tilt, drag rail, footer spotlight
    ===================================================================== */
 const mouse = { x: innerWidth / 2, y: innerHeight / 2, nx: 0, ny: 0, sx: 0, sy: 0 };
 addEventListener("pointermove", (e) => {
@@ -415,7 +489,6 @@ addEventListener("pointermove", (e) => {
   mouse.nx = (e.clientX / innerWidth) * 2 - 1; mouse.ny = (e.clientY / innerHeight) * 2 - 1;
 }, { passive: true });
 
-// custom cursor
 const cursor = $(".cursor"), dot = $(".cursor-dot"), cLabel = $(".cursor__label");
 const ring = { x: mouse.x, y: mouse.y };
 const hasCursor = finePointer && !reduceMotion;
@@ -424,11 +497,11 @@ if (hasCursor) {
   addEventListener("pointerover", (e) => {
     const t = e.target;
     const lab = t.closest("[data-cursor]");
-    const link = t.closest("a, button, [data-magnetic], .filter, .tab");
-    const label = link && !link.closest("[data-cursor='Add']") && lab && lab.contains(link) && link !== lab ? null : lab?.dataset.cursor;
-    cursor.classList.toggle("is-label", !!label && !(link && link.closest(".pcard__wish")));
+    const lnk = t.closest("a, button, [data-magnetic], .filter, .tab");
+    const label = lnk && !lnk.closest("[data-cursor='Add']") && lab && lab.contains(lnk) && lnk !== lab ? null : lab?.dataset.cursor;
+    cursor.classList.toggle("is-label", !!label && !(lnk && lnk.closest(".pcard__wish")));
     cLabel.textContent = label || "";
-    cursor.classList.toggle("is-link", !!link && !label);
+    cursor.classList.toggle("is-link", !!lnk && !label);
     cursor.classList.toggle("is-light", !!t.closest(".menu, .promise, .footer, .search, .ticker, .giant, .tab.is-active"));
   });
   addEventListener("pointerdown", () => cursor.classList.add("is-down"));
@@ -437,7 +510,6 @@ if (hasCursor) {
   document.addEventListener("pointerenter", () => cursor.classList.remove("is-hidden"));
 }
 
-// magnetic buttons
 let magnet = null;
 addEventListener("pointermove", (e) => {
   if (!finePointer || reduceMotion) return;
@@ -446,11 +518,11 @@ addEventListener("pointermove", (e) => {
   if (!m) return;
   magnet = m;
   const r = m.getBoundingClientRect();
-  const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-  m.style.transform = `translate(${dx * 0.25}px, ${dy * 0.3}px)`;
+  m.style.transform = `translate(${(e.clientX - (r.left + r.width / 2)) * 0.25}px, ${(e.clientY - (r.top + r.height / 2)) * 0.3}px)`;
 }, { passive: true });
 
-// tilt (cards, reviews, hero arch, board)
+const boardEl = $(".board");
+const boardMouse = { nx: 0, ny: 0, sx: 0, sy: 0 };
 addEventListener("pointermove", (e) => {
   if (!finePointer || reduceMotion) return;
   const t = e.target.closest?.(".pcard, .rcard, [data-tilt]");
@@ -461,7 +533,7 @@ addEventListener("pointermove", (e) => {
     t.style.setProperty("--tx", (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3));
     t.style.setProperty("--ty", (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
   }
-  if (boardVisible) {
+  if (boardEl && boardVisible) {
     const b = boardEl.getBoundingClientRect();
     if (e.clientY > b.top - 100 && e.clientY < b.bottom + 100) {
       boardMouse.nx = Math.max(-1, Math.min(1, ((e.clientX - b.left) / b.width) * 2 - 1));
@@ -470,9 +542,8 @@ addEventListener("pointermove", (e) => {
   }
 }, { passive: true });
 
-// drag-to-scroll rail with inertia
-(() => {
-  const rail = $(".rail");
+const rail = $(".rail");
+if (rail) {
   let down = false, moved = false, startX = 0, startL = 0, v = 0, lastX = 0, raf;
   rail.addEventListener("pointerdown", (e) => {
     if (e.pointerType !== "mouse" || e.button !== 0 || e.target.closest("button")) return;
@@ -490,9 +561,8 @@ addEventListener("pointermove", (e) => {
     glide();
   });
   rail.addEventListener("click", (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
-})();
+}
 
-// footer spotlight
 const fmark = $(".footer__mark");
 addEventListener("pointermove", (e) => {
   if (scrollY + innerHeight < document.documentElement.scrollHeight - 1600) return;
@@ -503,11 +573,11 @@ addEventListener("pointermove", (e) => {
 }, { passive: true });
 
 /* =====================================================================
-   9. Scroll engine — measures once, then each frame only writes
-      transforms/opacity directly (no layout reads, no CSS transitions)
+   10. Scroll engine — measures once, then each frame only writes
+       transforms/opacity directly (no layout reads, no CSS transitions)
    ===================================================================== */
-const sky = $(".sky"), skyCopy = $(".sky__copy"), boardEl = $(".board"), fan = $(".fan");
-const giant = $(".giant"), lines = $(".giant__lines"), header = $(".header"), menuEl = $("#menu");
+const sky = $(".sky"), skyCopy = $(".sky__copy"), fan = $(".fan");
+const giant = $(".giant"), lines = $(".giant__lines"), header = $(".header");
 const E = {
   script: $(".script"), tilt: $(".script__tilt"), glass: $(".script__glass"), solid: $(".script__svg"),
   par: $(".sky__parallax"), far: $(".clouds--far"), near: $(".clouds--near"),
@@ -515,46 +585,41 @@ const E = {
   mark: $(".wordmark"),
 };
 const gLines = $$(".giant__line"), gDir = [1, -1, 1];
-const boardMouse = { nx: 0, ny: 0, sx: 0, sy: 0 };
-let M = {}, dirty = true, lastY = -1, lastYs = -1, prevY = scrollY, hideMark = null, headerHidden = false;
+let M = {}, dirty = true, lastY = -1, lastYs = -1, prevY = scrollY, headerHidden = false;
 const docTop = (el) => { let t = 0; for (; el; el = el.offsetParent) t += el.offsetTop; return t; };
 function measure() {
-  M = {
-    vh: innerHeight, vw: innerWidth, mobile: innerWidth <= 760,
-    skyTop: docTop(sky), skyH: sky.offsetHeight,
-    boardTop: docTop(boardEl), boardH: boardEl.offsetHeight,
-    giantTop: docTop(giant), giantH: giant.offsetHeight, linesH: lines.offsetHeight,
-  };
-  // where the glass wordmark starts (centre of the hero) and where it lands (the header logo)
-  const sw = E.script.offsetWidth, sh = E.script.offsetHeight, svgH = sw * 0.42;
-  const topFrac = M.mobile ? 0.44 : 0.5;
-  M.svgCY = topFrac * M.vh - sh / 2 + svgH / 2;
-  const wmSvg = E.mark.querySelector("svg"), wmW = wmSvg.getBoundingClientRect().width || (M.mobile ? 92 : 118);
-  M.markCY = E.mark.offsetTop + (wmW * 0.42) / 2;
-  M.markScale = wmW / sw;
+  M = { vh: innerHeight, vw: innerWidth, mobile: innerWidth <= 760 };
+  if (sky) {
+    M.skyTop = docTop(sky); M.skyH = sky.offsetHeight;
+    // where the glass wordmark starts (centre of the hero) and where it lands (the header logo)
+    const sw = E.script.offsetWidth, sh = E.script.offsetHeight, svgH = sw * 0.42;
+    M.svgCY = (M.mobile ? 0.44 : 0.5) * M.vh - sh / 2 + svgH / 2;
+    const wmW = E.mark.querySelector("svg").getBoundingClientRect().width || (M.mobile ? 92 : 118);
+    M.markCY = E.mark.offsetTop + (wmW * 0.42) / 2;
+    M.markScale = wmW / sw;
+  }
+  if (boardEl && !boardEl.closest("[hidden]")) { M.boardTop = docTop(boardEl); M.boardH = boardEl.offsetHeight; }
+  if (giant) { M.giantTop = docTop(giant); M.giantH = giant.offsetHeight; M.linesH = lines.offsetHeight; }
   dirty = true;
 }
 const f = (n, d = 2) => n.toFixed(d);
 
 function render(y, ys, mx, my) {
   const { vh, vw, mobile } = M;
-  // ys = eased scroll position used by the pinned scenes, so motion stays fluid even at 30fps
-  // ---- hero ----
-  if (y < M.skyTop + M.skyH + vh) {
-    const p = hp;
+  // ---- hero (home) ----
+  if (sky && y < M.skyTop + M.skyH + vh) {
     // spin (s) runs over the first half of the pinned hero; the headline (c) lands right after
+    const p = hp;
     const s = reduceMotion ? 1 : clamp01(p / 0.5), b = s, c = reduceMotion ? 1 : clamp01((p - 0.42) / 0.38);
-    const k = s < 0.5 ? 2 * s * s : 1 - Math.pow(-2 * s + 2, 2) / 2;          // ease in-out
+    const k = s < 0.5 ? 2 * s * s : 1 - Math.pow(-2 * s + 2, 2) / 2;
     const ty = (M.markCY - M.svgCY) * k, sc = 1 + (M.markScale - 1) * k;
     E.script.style.transform = `translate(-50%, -50%) translate3d(0, ${f(ty, 1)}px, 0) scale(${f(sc, 4)})`;
     E.tilt.style.transform = `perspective(1100px) rotateY(${f(k * 360 + mx * 13 * (1 - s))}deg) rotateX(${f(-my * 9 * (1 - s) + Math.sin(k * Math.PI) * 14)}deg)`;
-    // glass turns into the glossy logo during the second half of the turn, so it lands crisp
     const gloss = clamp01((s - 0.4) / 0.4);
     E.solid.style.opacity = f(gloss, 3);
     E.glass.style.opacity = f(1 - gloss, 3);
     E.glass.style.visibility = gloss >= 1 ? "hidden" : "";
     E.sub.style.opacity = f(clamp01(1 - s * 4), 3);
-    // seamless handoff: the spinning logo and the header logo cross-fade in the same spot
     const hand = clamp01((s - 0.9) / 0.1);
     E.script.style.opacity = f(1 - hand, 3);
     E.mark.style.opacity = f(hand, 3);
@@ -573,28 +638,32 @@ function render(y, ys, mx, my) {
     if (finePointer) { sky.style.setProperty("--mx", f(mx, 3)); sky.style.setProperty("--my", f(my, 3)); }
   } else if (E.mark.style.opacity !== "1") { E.mark.style.opacity = "1"; E.mark.style.pointerEvents = ""; }
 
-  // ---- category board ----
-  const bTop = M.boardTop - ys;
-  boardVisible = bTop < vh && bTop + M.boardH > 0;
-  if (boardVisible || dirty) {
-    const e = reduceMotion ? 1 : clamp01((vh - bTop) / (vh * 0.7));
-    boardEl.style.transform = `perspective(1400px) rotateX(${f((1 - e) * 30 + boardMouse.sy * 3)}deg) rotateY(${f(boardMouse.sx * 4)}deg) translate3d(0, ${f((1 - e) * 60, 1)}px, 0) scale(${f(0.84 + e * 0.16, 4)})`;
-    boardEl.style.opacity = f(0.2 + e * 0.8, 3);
-    fan.style.transform = `translate3d(${f(boardMouse.sx * 14)}px, ${f(boardMouse.sy * 10)}px, 0)`;
+  // ---- category board (shop) ----
+  if (M.boardH) {
+    const bTop = M.boardTop - ys;
+    boardVisible = bTop < vh && bTop + M.boardH > 0;
+    if (boardVisible || dirty) {
+      const e = reduceMotion ? 1 : clamp01((vh - bTop) / (vh * 0.7));
+      boardEl.style.transform = `perspective(1400px) rotateX(${f((1 - e) * 30 + boardMouse.sy * 3)}deg) rotateY(${f(boardMouse.sx * 4)}deg) translate3d(0, ${f((1 - e) * 60, 1)}px, 0) scale(${f(0.84 + e * 0.16, 4)})`;
+      boardEl.style.opacity = f(0.2 + e * 0.8, 3);
+      fan.style.transform = `translate3d(${f(boardMouse.sx * 14)}px, ${f(boardMouse.sy * 10)}px, 0)`;
+    }
   }
 
-  // ---- giant type ----
-  const gTop = M.giantTop - ys;
-  if ((gTop < vh && gTop + M.giantH > 0) || dirty) {
-    const g = reduceMotion ? 0.5 : clamp01(-gTop / Math.max(1, M.giantH - vh));
-    const start = vh * 0.55, end = -(M.linesH - vh * 0.45);
-    lines.style.transform = reduceMotion ? "none" : `translate3d(0, ${f(start + (end - start) * g, 1)}px, 0)`;
-    gLines.forEach((el, i) => { el.style.transform = `translate3d(${f(((mx * 3 + (g - 0.5) * 10) * gDir[i] * vw) / 100, 1)}px, 0, 0)`; });
+  // ---- giant type (home) ----
+  if (giant) {
+    const gTop = M.giantTop - ys;
+    if ((gTop < vh && gTop + M.giantH > 0) || dirty) {
+      const g = reduceMotion ? 0.5 : clamp01(-gTop / Math.max(1, M.giantH - vh));
+      const start = vh * 0.55, end = -(M.linesH - vh * 0.45);
+      lines.style.transform = reduceMotion ? "none" : `translate3d(0, ${f(start + (end - start) * g, 1)}px, 0)`;
+      gLines.forEach((el, i) => { el.style.transform = `translate3d(${f(((mx * 3 + (g - 0.5) * 10) * gDir[i] * vw) / 100, 1)}px, 0, 0)`; });
+    }
   }
 
   // ---- header: hide while scrolling down, show on the way up ----
   let hide = headerHidden;
-  if (menuOpen || y < vh * 2.6) hide = false;
+  if (menuOpen || y < vh * (sky ? 2.6 : 0.8)) hide = false;
   else if (y > prevY + 2) hide = true;
   else if (y < prevY - 2) hide = false;
   if (hide !== headerHidden) { headerHidden = hide; header.classList.toggle("is-hidden", hide); }
@@ -608,12 +677,10 @@ function frame(now) {
   // ease toward the real scroll position (touch only; Lenis already smooths desktop)
   if (lenis || reduceMotion || Math.abs(y - ys) > (M.vh || 800) * 1.5) ys = y;
   else { ys += (y - ys) * (1 - Math.pow(1 - 0.24, dt / 16.67)); if (Math.abs(y - ys) < 0.3) ys = y; }
-  // hero timeline plays at its own pace: it eases toward the scroll position but never moves
-  // faster than one full timeline per 1.6s, so a quick flick still shows the whole spin
-  if (M.skyH) {
+  // hero timeline plays at its own pace, so a quick flick still shows the whole spin
+  if (sky && M.skyH) {
     const target = clamp01((y - M.skyTop) / Math.max(1, M.skyH - M.vh));
-    const offscreen = y > M.skyTop + M.skyH + M.vh;
-    if (reduceMotion || offscreen || dirty && hp === 0 && target === 1) hp = target;
+    if (reduceMotion || y > M.skyTop + M.skyH + M.vh) hp = target;
     else {
       const ease = (target - hp) * (1 - Math.pow(1 - 0.14, dt / 16.67));
       const cap = dt / 1600;
@@ -627,7 +694,7 @@ function frame(now) {
     if (Math.abs(nx - mouse.sx) > 0.0004 || Math.abs(ny - mouse.sy) > 0.0004) { mouse.sx = nx; mouse.sy = ny; moved = true; }
     const bx = lerp(boardMouse.sx, boardMouse.nx, 0.1), by = lerp(boardMouse.sy, boardMouse.ny, 0.1);
     if (Math.abs(bx - boardMouse.sx) > 0.0004 || Math.abs(by - boardMouse.sy) > 0.0004) { boardMouse.sx = bx; boardMouse.sy = by; moved = true; }
-    if (moved && menuOpen) { menuEl.style.setProperty("--mx", f(mouse.sx, 3)); menuEl.style.setProperty("--my", f(mouse.sy, 3)); }
+    if (moved && menuOpen) { menu.style.setProperty("--mx", f(mouse.sx, 3)); menu.style.setProperty("--my", f(mouse.sy, 3)); }
   }
   if (dirty || moved || y !== lastY || ys !== lastYs || hp !== lastHp) { render(y, ys, mouse.sx, mouse.sy); lastY = y; lastYs = ys; lastHp = hp; dirty = false; }
   if (hasCursor) {
@@ -637,23 +704,24 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
+
+/* Reveal on enter */
+const io = new IntersectionObserver((entries) => entries.forEach((en) => {
+  if (!en.isIntersecting) return;
+  en.target.classList.add("is-in");
+  io.unobserve(en.target);
+}), { threshold: 0.15 });
+
+/* Init */
 E.mark.style.transition = "none";
+E.mark.style.opacity = sky ? "0" : "1";
+$("#year").textContent = new Date().getFullYear();
+if (gridEl) renderGrid();
+renderBag();
+$$(".reveal, .pcard").forEach((el) => io.observe(el));
 measure();
 new ResizeObserver(() => measure()).observe(document.body);
 addEventListener("resize", () => { measure(); showTab(tabIndex); });
 addEventListener("load", measure);
 if (document.fonts) document.fonts.ready.then(measure);
 requestAnimationFrame(frame);
-
-/* Reveal on enter + start search demo */
-const io = new IntersectionObserver((entries) => entries.forEach((en) => {
-  if (!en.isIntersecting) return;
-  en.target.classList.add("is-in");
-  if (en.target === box) typingDemo();
-  io.unobserve(en.target);
-}), { threshold: 0.15 });
-$$(".reveal, .pcard").forEach((el) => io.observe(el));
-
-/* Init */
-$("#year").textContent = new Date().getFullYear();
-renderGrid(); renderBag();

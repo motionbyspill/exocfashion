@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Shop — Exoc Fashion</title>
+  <meta name="description" content="Fascinators, hats and millinery supplies, hair & wigs, beauty and fashion. Fast and free UK delivery on everything." />
+  <meta property="og:title" content="Shop — Exoc Fashion" />
+  <meta property="og:description" content="Fascinators, hats and millinery supplies, hair & wigs, beauty and fashion. Fast and free UK delivery on everything." />
+  <meta property="og:image" content="images/cat-millinery.jpg" />
+  <meta name="theme-color" content="#2a0303" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&family=Pinyon+Script&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page="shop">
+  <!-- header, menu, bag and footer are mounted from chrome.js -->
+  <main id="top">
+
+    <!-- ============ Page hero ============ -->
+    <section class="phero">
+      <div class="clouds" aria-hidden="true"><span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c5"></span></div>
+      <div class="phero__inner">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html" data-title="Exoc">Home</a><span aria-hidden="true">/</span><a href="shop.html" data-title="Shop">Shop</a><span class="crumbs__here"></span></nav>
+        <h1 class="phero__title">Shop <em>Exoc</em></h1>
+        <p class="phero__lede">Fascinators, millinery supplies, hair, beauty and fashion. Free UK delivery on everything.</p>
+        <div class="phero__subs"></div>
+      </div>
+    </section>
+
+    <!-- ============ Shop grid ============ -->
+    <section class="shop" id="shop">
+      <div class="sec-head sec-head--row reveal">
+        <div>
+          <p class="kicker">The shop</p>
+          <h2>Shop <em>Exoc</em></h2>
+        </div>
+        <div class="filters" role="tablist" aria-label="Filter by department"></div>
+      </div>
+      <p class="shop__note" aria-live="polite"></p>
+      <div class="grid" data-list="all"></div>
+    </section>
+
+    <!-- ============ Just landed rail ============ -->
+    <section class="rail-sec" data-all-only>
+      <div class="sec-head sec-head--row reveal">
+        <div>
+          <p class="kicker">Just landed</p>
+          <h2>New <em>in</em></h2>
+        </div>
+        <div class="rail-nav">
+          <button class="round-btn" data-rail="-1" aria-label="Scroll left" data-magnetic>←</button>
+          <button class="round-btn" data-rail="1" aria-label="Scroll right" data-magnetic>→</button>
+        </div>
+      </div>
+      <div class="rail" data-cursor="Drag"><div class="rail__track" data-list="new"></div></div>
+    </section>
+
+    <!-- ============ Category board ============ -->
+    <section class="board-wrap" id="categories" data-all-only>
+      <div class="sec-head reveal">
+        <p class="kicker">Departments</p>
+        <h2>Everything for the occasion, <em>all in one place.</em></h2>
+      </div>
+      <div class="board" role="region" aria-label="Shop by department">
+        <div class="board__chrome" aria-hidden="true"><i></i><i></i><i></i><span>exocfashion.com</span></div>
+        <div class="board__body">
+          <aside class="board__side">
+            <p class="board__side-title"></p>
+            <ul class="board__subs"></ul>
+            <button class="btn btn--dark btn--sm board__go" data-magnetic>Shop department <span aria-hidden="true">→</span></button>
+          </aside>
+          <div class="board__stage" data-cursor="Explore">
+            <div class="fan"></div>
+            <div class="board__count"></div>
+          </div>
+        </div>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Departments"></div>
+    </section>
+
+  </main>
+
+  <script src="vendor/lenis.min.js"></script>
+  <script src="chrome.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Search — Exoc Fashion</title>
+  <meta name="description" content="Fascinators, hats and millinery supplies, hair & wigs, beauty and fashion. Fast and free UK delivery on everything." />
+  <meta property="og:title" content="Search — Exoc Fashion" />
+  <meta property="og:description" content="Fascinators, hats and millinery supplies, hair & wigs, beauty and fashion. Fast and free UK delivery on everything." />
+  <meta property="og:image" content="images/cat-millinery.jpg" />
+  <meta name="theme-color" content="#2a0303" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&family=Pinyon+Script&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page="search">
+  <!-- header, menu, bag and footer are mounted from chrome.js -->
+  <main id="top">
+
+    <!-- ============ Search ============ -->
+    <section class="search search--page" id="search">
+      <h1 class="search__title reveal">Find <em>anything.</em> Even if you don't know what it's called.</h1>
+      <p class="search__sub reveal">Search by colour, occasion, material or style.</p>
+      <div class="search__box reveal">
+        <label class="search__field">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span class="sr-only">Search products</span>
+          <input type="search" id="q" autocomplete="off" placeholder="Search Exoc Fashion" />
+          <span class="caret" aria-hidden="true"></span>
+        </label>
+        <p class="search__hint" aria-live="polite"></p>
+        <ul class="search__results"></ul>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="vendor/lenis.min.js"></script>
+  <script src="chrome.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
