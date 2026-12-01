@@ -173,8 +173,8 @@ body.is-intro .header { transform: translateY(-110%); }
 .script__intro { transform-style: preserve-3d; }
 .script__intro { position: relative; }
 .script__art { position: relative; aspect-ratio: 1000 / 420; }
-/* images carry 60/40 units of padding around the 1000x420 artwork (room for shadows) */
-.script__glass, .script__svg, .script__shine { position: absolute; left: -6%; top: -9.524%; width: 112%; height: 123.81%; max-width: none; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+/* 2400px-wide baked wordmark, cropped tight; placed in 1000x420 artwork units */
+.script__glass, .script__svg, .script__shine { position: absolute; left: 20.975%; top: 14.643%; width: 60.075%; height: 79.94%; max-width: none; pointer-events: none; user-select: none; -webkit-user-drag: none; }
 .script__svg { opacity: 0; will-change: opacity; }
 .script__glass { will-change: opacity; }
 .script__shine {
