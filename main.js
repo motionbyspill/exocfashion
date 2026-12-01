@@ -540,8 +540,8 @@ function render(y, ys, mx, my) {
   const { vh, vw, mobile } = M;
   // ys = eased scroll position used by the pinned scenes, so motion stays fluid even at 30fps
   // ---- hero ----
-  if (ys < M.skyTop + M.skyH) {
-    const p = clamp01((ys - M.skyTop) / Math.max(1, M.skyH - vh));
+  if (y < M.skyTop + M.skyH + vh) {
+    const p = hp;
     // spin (s) runs over the first half of the pinned hero; the headline (c) lands right after
     const s = reduceMotion ? 1 : clamp01(p / 0.5), b = s, c = reduceMotion ? 1 : clamp01((p - 0.42) / 0.38);
     const k = s < 0.5 ? 2 * s * s : 1 - Math.pow(-2 * s + 2, 2) / 2;          // ease in-out
@@ -601,13 +601,26 @@ function render(y, ys, mx, my) {
   prevY = y;
 }
 
-let ys = scrollY, lastT = performance.now();
+let ys = scrollY, hp = 0, lastHp = -1, lastT = performance.now();
 function frame(now) {
   const y = scrollY;
   const dt = Math.min(64, now - lastT); lastT = now;
   // ease toward the real scroll position (touch only; Lenis already smooths desktop)
   if (lenis || reduceMotion || Math.abs(y - ys) > (M.vh || 800) * 1.5) ys = y;
   else { ys += (y - ys) * (1 - Math.pow(1 - 0.24, dt / 16.67)); if (Math.abs(y - ys) < 0.3) ys = y; }
+  // hero timeline plays at its own pace: it eases toward the scroll position but never moves
+  // faster than one full timeline per 1.6s, so a quick flick still shows the whole spin
+  if (M.skyH) {
+    const target = clamp01((y - M.skyTop) / Math.max(1, M.skyH - M.vh));
+    const offscreen = y > M.skyTop + M.skyH + M.vh;
+    if (reduceMotion || offscreen || dirty && hp === 0 && target === 1) hp = target;
+    else {
+      const ease = (target - hp) * (1 - Math.pow(1 - 0.14, dt / 16.67));
+      const cap = dt / 1600;
+      hp += Math.max(-cap, Math.min(cap, ease));
+      if (Math.abs(target - hp) < 0.0006) hp = target;
+    }
+  }
   let moved = false;
   if (finePointer && !reduceMotion) {
     const nx = lerp(mouse.sx, mouse.nx, 0.08), ny = lerp(mouse.sy, mouse.ny, 0.08);
@@ -616,7 +629,7 @@ function frame(now) {
     if (Math.abs(bx - boardMouse.sx) > 0.0004 || Math.abs(by - boardMouse.sy) > 0.0004) { boardMouse.sx = bx; boardMouse.sy = by; moved = true; }
     if (moved && menuOpen) { menuEl.style.setProperty("--mx", f(mouse.sx, 3)); menuEl.style.setProperty("--my", f(mouse.sy, 3)); }
   }
-  if (dirty || moved || y !== lastY || ys !== lastYs) { render(y, ys, mouse.sx, mouse.sy); lastY = y; lastYs = ys; dirty = false; }
+  if (dirty || moved || y !== lastY || ys !== lastYs || hp !== lastHp) { render(y, ys, mouse.sx, mouse.sy); lastY = y; lastYs = ys; lastHp = hp; dirty = false; }
   if (hasCursor) {
     ring.x = lerp(ring.x, mouse.x, 0.18); ring.y = lerp(ring.y, mouse.y, 0.18);
     cursor.style.translate = `${f(ring.x, 1)}px ${f(ring.y, 1)}px`;
