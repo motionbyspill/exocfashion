@@ -508,7 +508,8 @@ const giant = $(".giant"), lines = $(".giant__lines"), header = $(".header"), me
 const E = {
   script: $(".script"), tilt: $(".script__tilt"), glass: $(".script__glass"), solid: $(".script__svg"),
   par: $(".sky__parallax"), far: $(".clouds--far"), near: $(".clouds--near"),
-  model: $(".sky__model"), modelImg: $(".sky__model img"), cue: $(".scroll-cue"),
+  model: $(".sky__model"), modelImg: $(".sky__model img"), cue: $(".scroll-cue"), sub: $(".script__sub"),
+  mark: $(".wordmark"),
 };
 const gLines = $$(".giant__line"), gDir = [1, -1, 1];
 const boardMouse = { nx: 0, ny: 0, sx: 0, sy: 0 };
@@ -521,6 +522,13 @@ function measure() {
     boardTop: docTop(boardEl), boardH: boardEl.offsetHeight,
     giantTop: docTop(giant), giantH: giant.offsetHeight, linesH: lines.offsetHeight,
   };
+  // where the glass wordmark starts (centre of the hero) and where it lands (the header logo)
+  const sw = E.script.offsetWidth, sh = E.script.offsetHeight, svgH = sw * 0.42;
+  const topFrac = M.mobile ? 0.44 : 0.5;
+  M.svgCY = topFrac * M.vh - sh / 2 + svgH / 2;
+  const wmSvg = E.mark.querySelector("svg"), wmW = wmSvg.getBoundingClientRect().width || (M.mobile ? 92 : 118);
+  M.markCY = E.mark.offsetTop + (wmW * 0.42) / 2;
+  M.markScale = wmW / sw;
   dirty = true;
 }
 const f = (n, d = 2) => n.toFixed(d);
@@ -531,13 +539,16 @@ function render(y, mx, my) {
   if (y < M.skyTop + M.skyH) {
     const p = clamp01((y - M.skyTop) / Math.max(1, M.skyH - vh));
     const b = reduceMotion ? 1 : clamp01(p / 0.45), c = reduceMotion ? 1 : clamp01((p - 0.5) / 0.35);
-    E.script.style.transform = `translate(-50%, -50%) translate3d(0, ${f(-b * 0.3 * vh, 1)}px, 0) scale(${f(1 - b * 0.5, 4)})`;
-    E.script.style.opacity = f(clamp01(1 - c * 4), 3);
-    E.tilt.style.transform = `perspective(1100px) rotateX(${f(-my * 9 + b * 34)}deg) rotateY(${f(mx * 13)}deg)`;
-    const solid = clamp01(b * 2.6);
-    E.solid.style.opacity = f(solid, 3);
-    E.glass.style.opacity = f(1 - solid, 3);
-    E.glass.style.visibility = solid >= 1 ? "hidden" : "";
+    // spin to the top: a full turn on the vertical axis while it rises and shrinks into the header logo
+    const s = reduceMotion ? 1 : clamp01(p / 0.45);
+    const k = s < 0.5 ? 2 * s * s : 1 - Math.pow(-2 * s + 2, 2) / 2;          // ease in-out
+    const ty = (M.markCY - M.svgCY) * k, sc = 1 + (M.markScale - 1) * k;
+    E.script.style.transform = `translate(-50%, -50%) translate3d(0, ${f(ty, 1)}px, 0) scale(${f(sc, 4)})`;
+    E.tilt.style.transform = `perspective(1100px) rotateY(${f(k * 360 + mx * 13 * (1 - s))}deg) rotateX(${f(-my * 9 * (1 - s) + Math.sin(k * Math.PI) * 14)}deg)`;
+    E.script.style.opacity = f(clamp01((1 - s) / 0.08), 3);
+    E.sub.style.opacity = f(clamp01(1 - s * 4), 3);
+    E.glass.style.opacity = "1";
+    E.glass.style.visibility = s >= 1 ? "hidden" : "";
     E.par.style.transform = `translate3d(0, ${f(-b * 0.1 * vh, 1)}px, 0) scale(${f(1 + b * 0.12, 4)})`;
     E.far.style.transform = `translate3d(${f(-mx * 18)}px, ${f(-my * 12)}px, 0)`;
     E.near.style.transform = `translate3d(${f(-mx * 46)}px, ${f(-my * 26)}px, 0)`;
@@ -549,7 +560,7 @@ function render(y, mx, my) {
       : `translate3d(0, ${f((1 - b) * 115)}%, 0) rotate(${f((1 - b) * 6)}deg)`;
     E.modelImg.style.transform = `scale(${f(1.15 - c * 0.1, 4)})`;
     E.cue.style.opacity = f(clamp01(1 - b * 3), 3);
-    const hm = c < 0.3;
+    const hm = s < 0.92;
     if (hm !== hideMark) { hideMark = hm; header.classList.toggle("hide-mark", hm); }
     if (finePointer) { sky.style.setProperty("--mx", f(mx, 3)); sky.style.setProperty("--my", f(my, 3)); }
   } else if (hideMark) { hideMark = false; header.classList.remove("hide-mark"); }
@@ -606,34 +617,6 @@ addEventListener("resize", () => { measure(); showTab(tabIndex); });
 addEventListener("load", measure);
 if (document.fonts) document.fonts.ready.then(measure);
 requestAnimationFrame(frame);
-
-/* Liquid: the glass forms like liquid in the intro, and ripples when the mouse touches it */
-const liquidMap = $("#lgLiquidMap"), wobble = $(".lg-wobble");
-let liquidRaf = 0;
-const liquidOff = () => wobble.setAttribute("filter", "none");
-function ripple(from, dur, delay = 0) {
-  cancelAnimationFrame(liquidRaf);
-  wobble.setAttribute("filter", "url(#lgLiquid)");
-  const t0 = performance.now() + delay;
-  const step = (now) => {
-    const t = (now - t0) / dur;
-    if (t < 0) { liquidMap.setAttribute("scale", from); liquidRaf = requestAnimationFrame(step); return; }
-    if (t >= 1) { liquidMap.setAttribute("scale", 0); liquidOff(); return; }
-    // damped wobble: big liquid distortion that settles into still glass
-    liquidMap.setAttribute("scale", (from * Math.exp(-4.2 * t) * Math.cos(t * 9)).toFixed(2));
-    liquidRaf = requestAnimationFrame(step);
-  };
-  liquidRaf = requestAnimationFrame(step);
-}
-if (reduceMotion) liquidOff();
-else {
-  ripple(150, 2600, 350);
-  let lastRipple = 0;
-  if (finePointer) E.script.addEventListener("pointerenter", () => {
-    const now = performance.now();
-    if (now - lastRipple > 1400 && E.glass.style.visibility !== "hidden" && introDone) { lastRipple = now; ripple(28, 1100); }
-  });
-}
 
 /* Reveal on enter + start search demo */
 const io = new IntersectionObserver((entries) => entries.forEach((en) => {

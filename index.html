@@ -83,7 +83,7 @@
         <div class="script">
           <div class="script__tilt">
             <div class="script__intro">
-              <!-- Liquid-glass texture for the opening; melts into the glossy version on scroll -->
+              <!-- Glass texture (like the "Air" reference); spins up into the header logo on scroll -->
               <svg viewBox="0 0 1000 420" class="script__glass" aria-hidden="true">
                 <defs>
                   <!-- what the glass "sees": the sky, flipped like a lens -->
@@ -101,10 +101,6 @@
                   <filter id="lgRefract" x="-5%" y="-5%" width="110%" height="110%">
                     <feTurbulence type="fractalNoise" baseFrequency="0.006 0.014" numOctaves="2" seed="11" result="n"/>
                     <feDisplacementMap in="SourceGraphic" in2="n" scale="80" xChannelSelector="R" yChannelSelector="B"/>
-                  </filter>
-                  <filter id="lgLiquid" x="-8%" y="-25%" width="116%" height="150%">
-                    <feTurbulence type="turbulence" baseFrequency="0.011 0.018" numOctaves="2" seed="3" result="t"/>
-                    <feDisplacementMap id="lgLiquidMap" in="SourceGraphic" in2="t" scale="0" xChannelSelector="R" yChannelSelector="G"/>
                   </filter>
                   <linearGradient id="glassFill" x1="0" y1="0" x2="0.12" y2="1">
                     <stop offset="0" stop-color="#ffffff" stop-opacity=".5"/>
@@ -155,7 +151,7 @@
                   <clipPath id="glassClip"><text x="500" y="300" text-anchor="middle" class="script__text">Exoc</text></clipPath>
                 </defs>
                 <text x="500" y="300" text-anchor="middle" class="script__text" filter="url(#glassShadow)">Exoc</text>
-                <g class="lg-wobble" filter="url(#lgLiquid)">
+                <g class="lg-body">
                   <g clip-path="url(#glassClip)">
                     <g filter="url(#lgRefract)">
                       <rect x="-40" y="-40" width="1080" height="500" fill="url(#lgSky)"/>

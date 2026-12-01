@@ -8,8 +8,8 @@ Live preview: https://motionbyspill.github.io/exocfashion/
 Then open http://localhost:8000.
 
 ## What's on the page
-1. **Cinematic intro**: a dark screen opens into the sky, clouds rush past the camera, and the Exoc script swings in through 3D as clear glass (rims, highlights and refraction, like the "Air" reference). It turns into the glossy maroon and gold wordmark as you scroll. Skippable, and skipped for anyone with reduced motion turned on.
-2. **Hero**: the 3D wordmark tilts with the mouse, the clouds move in two parallax layers, and a soft spotlight follows the cursor. On scroll the wordmark lifts away and the fascinator arch rises.
+1. **Cinematic intro**: a dark screen opens into the sky, clouds rush past, and the glass Exoc swings upright from a huge, tilted close-up (like the "Air" reference). Skippable, and skipped for anyone with reduced motion turned on.
+2. **Hero**: the glass wordmark tilts with the mouse. On scroll it spins a full turn on its vertical axis while it rises and shrinks into the header logo, then the fascinator arch and headline come in.
 3. **Menu**: a full-screen menu that opens as a circle from the menu button with a gold edge. Department rows rise in one by one; hovering a row swaps the photo and sub-categories, and picking one plays a transition panel that lands on the filtered shop.
 4. **Department ticker, category board** (tilts toward the mouse), **giant scroll type**, **New in** rail (drag with the mouse), **self-typing search**, **filterable shop**, **reviews**, the **promise** section and a **footer** whose giant wordmark lights up under the cursor.
 5. **Mouse interaction**: a custom cursor that shows labels (View, Add, Drag, Explore), magnetic buttons, and 3D tilt with a light glare on cards.
